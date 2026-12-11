@@ -266,7 +266,7 @@ struct SheetView: View {
 
     private func buttons(_ ok: String, enabled: Bool = true, _ action: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
-            Btn(T("Plus tard")) { model.sheet = nil }.keyboardShortcut(.cancelAction)
+            Btn(sheet.id == "install" ? T("Plus tard") : T("Annuler")) { model.sheet = nil }.keyboardShortcut(.cancelAction)
             Btn(ok, primary: true, action: action).disabled(!enabled)
         }
         .frame(maxWidth: .infinity)
