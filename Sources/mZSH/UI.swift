@@ -50,11 +50,50 @@ struct Btn: View {
     }
 }
 
+private struct CardStretch: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Les cartes d'une même ligne prennent la même hauteur.
+    var cardStretch: Bool { get { self[CardStretch.self] } set { self[CardStretch.self] = newValue } }
+}
+
+/// Colonnes de même hauteur : celle de la plus haute.
+struct Columns: Layout {
+    var ratios: [CGFloat] = [1, 1]
+    var spacing: CGFloat = 12
+
+    private func widths(_ total: CGFloat, _ count: Int) -> [CGFloat] {
+        let r = (0..<count).map { $0 < ratios.count ? ratios[$0] : 1 }
+        let usable = total - spacing * CGFloat(max(0, count - 1))
+        return r.map { usable * $0 / r.reduce(0, +) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let total = proposal.width ?? 900
+        let natural = zip(subviews, widths(total, subviews.count)).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
+        return CGSize(width: total, height: natural)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (view, w) in zip(subviews, widths(bounds.width, subviews.count)) {
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
+            x += w + spacing
+        }
+    }
+}
+
 struct Card<Content: View>: View {
     let title: String
     var note = ""
+    /// Longue liste : elle remplit la place et défile.
     var scroll = false
+    /// Étirée à la hauteur de la ligne (non pour la première d'une colonne de deux).
+    var stretch = true
     @ViewBuilder let content: () -> Content
+    @Environment(\.cardStretch) private var inColumns
+
+    private var stack: some View { VStack(alignment: .leading, spacing: 0) { content() } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
@@ -65,14 +104,36 @@ struct Card<Content: View>: View {
             if scroll {
                 ScrollView { LazyVStack(alignment: .leading, spacing: 0) { content() }.padding(.trailing, 6) }
             } else {
-                VStack(alignment: .leading, spacing: 0) { content() }
+                stack
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: inColumns && stretch ? .infinity : nil, alignment: .topLeading)
         .background(Socle.C.surface)
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Socle.C.border))
+    }
+}
+
+/// Pictogramme cliquable, assez grand pour être visé.
+struct IconButton: View {
+    let symbol: String
+    let label: String
+    var color = Socle.C.textMuted
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(color).frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel(label).help(label)
+    }
+}
+
+/// Poignée de déplacement d'une ligne.
+struct Grip: View {
+    var body: some View {
+        Image(systemName: "line.3.horizontal").font(.system(size: 15)).foregroundStyle(Socle.C.textMuted)
+            .frame(width: 24, height: 28).contentShape(Rectangle()).accessibilityHidden(true)
     }
 }
 

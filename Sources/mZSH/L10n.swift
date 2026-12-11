@@ -62,6 +62,8 @@ enum L {
         "Sur deux lignes": ["Two lines", "En dos líneas", "Su due righe"],
         "Blocs": ["Blocks", "Bloques", "Blocchi"],
         "Glissez pour changer l'ordre": ["Drag to reorder", "Arrastre para ordenar", "Trascina per ordinare"],
+        "Visible dans l'aperçu": ["See it in the preview", "Véalo en la vista previa", "Guardalo nell'anteprima"],
+        "Rien n'est modifié avant votre accord.": ["Nothing changes until you agree.", "Nada cambia sin su permiso.", "Nulla cambia senza il tuo consenso."],
         "Détacher": ["Detach", "Separar", "Stacca"],
         "Reprendre": ["Import", "Importar", "Riprendi"],
         "Lignes ajoutées par d'autres programmes": ["Lines added by other programs", "Líneas añadidas por otros programas", "Righe aggiunte da altri programmi"],

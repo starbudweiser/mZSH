@@ -69,5 +69,3 @@ public func run(_ tool: String, _ args: [String], input: String? = nil) throws -
     if p.terminationStatus != 0 { throw RunError(String(decoding: errData, as: UTF8.self)) }
     return String(decoding: data, as: UTF8.self)
 }
-
-func mZSHRun(_ tool: String, _ args: [String]) throws -> String { try run(tool, args) }

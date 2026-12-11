@@ -9,8 +9,8 @@ struct AliasPage: View {
     @State private var selected: UUID?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Card(title: T("Mes alias"), note: "\(model.draft.aliases.count)", scroll: true) {
+        Columns {
+            Card(title: T("Mes alias"), note: "\(model.draft.aliases.count)") {
                 ForEach($model.draft.aliases) { $a in
                     Row(label: a.name.isEmpty ? "…" : a.name, mono: true, selected: a.id == selected) {
                         Text(a.value).tx(12, mono: true).foregroundStyle(Socle.C.textMuted).lineLimit(1)
@@ -54,15 +54,15 @@ struct PathsPage: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Card(title: "PATH", note: T("Le premier a la priorité"), scroll: true) {
+        Columns {
+            Card(title: "PATH", note: T("Le premier a la priorité")) {
                 ForEach($model.draft.paths) { $e in
                     HStack(spacing: 6) {
                         Field(prompt: "/opt/bin", text: $e.value, mono: true)
-                        Text(exists(e.value) ? "✓" : "✘").tx(12).foregroundStyle(exists(e.value) ? Socle.C.success : Socle.C.warning)
-                        Text("⋮⋮").tx(12).foregroundStyle(Socle.C.textMuted).frame(width: 20, height: 24).contentShape(Rectangle())
-                            .draggable(e.id.uuidString)
-                        small("×") { model.draft.paths.removeAll { $0.id == e.id } }
+                        Image(systemName: exists(e.value) ? "checkmark.circle" : "exclamationmark.triangle").font(.system(size: 15))
+                            .foregroundStyle(exists(e.value) ? Socle.C.success : Socle.C.warning)
+                        Grip().draggable(e.id.uuidString)
+                        IconButton(symbol: "xmark", label: T("Supprimer")) { model.draft.paths.removeAll { $0.id == e.id } }
                         Switch(on: $e.on, label: e.value)
                     }
                     .padding(.vertical, 3)
@@ -81,24 +81,24 @@ struct PathsPage: View {
                 .padding(.top, 8)
             }
             VStack(spacing: 12) {
-                Card(title: T("Variables"), scroll: true) {
+                Card(title: T("Variables"), stretch: false) {
                     ForEach($model.draft.variables) { $v in
                         HStack(spacing: 6) {
                             Field(prompt: "NOM", text: $v.name, mono: true).frame(width: 140)
                             Field(prompt: T("valeur"), text: $v.value, mono: true)
-                            small("×") { model.draft.variables.removeAll { $0.id == v.id } }
+                            IconButton(symbol: "xmark", label: T("Supprimer")) { model.draft.variables.removeAll { $0.id == v.id } }
                             Switch(on: $v.on, label: v.name)
                         }
                         .padding(.vertical, 3)
                     }
                     Btn(T("Ajouter une variable")) { model.draft.variables.append(Entry("", "")) }.padding(.top, 8)
                 }
-                Card(title: T("Clés secrètes"), note: T("Rangées dans le Trousseau"), scroll: true) {
+                Card(title: T("Clés secrètes"), note: T("Rangées dans le Trousseau")) {
                     ForEach(model.draft.secrets, id: \.self) { name in
                         Row(label: name, mono: true) {
                             Muted("••••••••")
                             Btn(T("Modifier")) { model.sheet = .secret(name) }.disabled(!model.installed)
-                            small("×") { model.draft.secrets.removeAll { $0 == name } }
+                            IconButton(symbol: "xmark", label: T("Supprimer")) { model.draft.secrets.removeAll { $0 == name } }
                         }
                     }
                     Btn(T("Ajouter une clé…")) {
@@ -110,10 +110,6 @@ struct PathsPage: View {
                 }
             }
         }
-    }
-
-    private func small(_ glyph: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(glyph).tx(13).foregroundStyle(Socle.C.textMuted).frame(width: 20, height: 24) }.buttonStyle(.plain)
     }
 }
 
@@ -135,8 +131,8 @@ struct OptionsPage: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Card(title: T("Comportement"), scroll: true) {
+        Columns {
+            Card(title: T("Comportement")) {
                 ForEach(ShellOption.allCases, id: \.self) { o in
                     let (label, help) = text(o)
                     Row(label: label, help: help) { Switch(on: membership($model.draft.options, o.rawValue), label: label) }
@@ -167,6 +163,24 @@ struct BackupsPage: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            Columns {
+                if model.installed {
+                    action(T("Lignes ajoutées par d'autres programmes"),
+                           model.foreign == 0 ? T("Aucune nouvelle ligne dans .zshrc") : String(format: T("Réglages à reprendre dans .zshrc : %d"), model.foreign),
+                           T("Quand un installateur en ajoute, mZSH propose de la reprendre.")) {
+                        Btn(T("Reprendre"), primary: true) { model.adopt() }.disabled(model.foreign == 0)
+                    }
+                } else {
+                    action("mZSH", T("mZSH n'est pas encore installé"), T("Rien n'est modifié avant votre accord.")) {
+                        Btn(T("Installer mZSH…"), primary: true) { model.openInstall() }
+                    }
+                }
+                action(T("Tout désinstaller"), T("Repartir d'un Terminal d'origine"), T("Retire mZSH, son profil iTerm et, au choix, Oh My Zsh. Tout reste récupérable.")) {
+                    Btn(T("Désinstaller…")) { model.sheet = .reset }
+                }
+            }
+            .environment(\.cardStretch, true)
+            .fixedSize(horizontal: false, vertical: true)
             Card(title: T("Historique"), note: "\(model.backups.count)", scroll: true) {
                 ForEach(model.backups) { b in
                     Row(label: name(b.label), help: b.date.formatted(.dateTime.day().month(.wide).hour().minute().locale(L.locale)) + (b.detail.isEmpty ? "" : " · \(b.detail)")) {
@@ -176,22 +190,16 @@ struct BackupsPage: View {
                 }
                 if model.backups.isEmpty { Muted(T("Aucune sauvegarde pour l'instant."), size: 13).padding(.vertical, 8) }
             }
-            Card(title: T("Tout désinstaller")) {
-                Row(label: T("Repartir d'un Terminal d'origine"), help: T("Retire mZSH, son profil iTerm et, au choix, Oh My Zsh. Tout reste récupérable.")) {
-                    Btn(T("Désinstaller…")) { model.sheet = .reset }
-                }
-            }
-            if model.installed {
-                Card(title: T("Lignes ajoutées par d'autres programmes")) {
-                    Row(label: model.foreign == 0 ? T("Aucune nouvelle ligne dans .zshrc") : String(format: T("Réglages à reprendre dans .zshrc : %d"), model.foreign),
-                        help: T("Quand un installateur en ajoute, mZSH propose de la reprendre.")) {
-                        if model.foreign > 0 { Btn(T("Reprendre"), primary: true) { model.adopt() } }
-                    }
-                }
-            }
-            if !model.installed {
-                Btn(T("Installer mZSH…"), primary: true) { model.openInstall() }
-            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private func action<B: View>(_ title: String, _ lead: String, _ help: String, @ViewBuilder button: @escaping () -> B) -> some View {
+        Card(title: title) {
+            Text(branded: lead).tx(13).foregroundStyle(Socle.C.textStrong).padding(.top, 4)
+            Muted(help).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+            Spacer(minLength: 12)
+            button().frame(maxWidth: .infinity)
         }
     }
 }
@@ -205,8 +213,40 @@ struct SettingsPage: View {
     @AppStorage("updAuto") private var updAuto = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Card(title: T("Apparence et langue"), scroll: true) {
+        // La dernière carte prend la place restante ; la page défile si le texte est agrandi.
+        GeometryReader { area in
+            ScrollView {
+                VStack(spacing: 12) {
+                    columns
+                    about
+                }
+                .frame(minHeight: area.size.height, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var about: some View {
+        VStack(spacing: 8) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
+            Text(branded: "mZSH").tx(20, .bold).foregroundStyle(Socle.C.textStrong)
+            Muted(T("Réglez zsh et iTerm sans toucher à un fichier."), size: 13)
+            Muted("DESKTOP MAC TOOLKIT")
+            HStack(spacing: 8) {
+                Btn(T("À propos de mZSH")) { About.show() }
+                Btn("♥ " + T("Soutenir le projet")) { NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/starbudweiser")!) }
+            }
+            .padding(.top, 8)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Socle.C.surface, in: RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Socle.C.border))
+    }
+
+    private var columns: some View {
+        Columns {
+            Card(title: T("Apparence et langue")) {
                 Row(label: T("Thème de l'appli")) {
                     Segmented(value: $model.appearance, options: [("dark", T("Sombre")), ("light", T("Sable")), ("auto", "Auto")])
                 }
@@ -225,7 +265,7 @@ struct SettingsPage: View {
                 Row(label: T("Taille du texte")) { Segmented(value: $textScale, options: [1.0, 1.15, 1.3, 1.5].map { ($0, "\(Int($0 * 100))") }) }
             }
             VStack(spacing: 12) {
-                Card(title: T("Mises à jour")) {
+                Card(title: T("Mises à jour"), stretch: false) {
                     Row(label: T("Rechercher chaque jour")) { Switch(on: $updCheck, label: T("Rechercher chaque jour")) }
                     Row(label: T("Installer automatiquement")) { Switch(on: $updAuto, label: T("Installer automatiquement")) }
                     Row(label: "Version \(UpdateEngine.shared.currentVersion)") { Btn(T("Rechercher")) { UpdateEngine.shared.checkNow() } }
@@ -240,6 +280,8 @@ struct SettingsPage: View {
                 }
             }
         }
+        .environment(\.cardStretch, true)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

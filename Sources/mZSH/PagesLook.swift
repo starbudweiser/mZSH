@@ -60,18 +60,16 @@ private struct ThemeCard: View {
         let selected = model.draft.theme == module.name
         let favorite = model.draft.favorites.contains(module.name)
         VStack(spacing: 0) {
-        ThumbnailView(raw: thumbnails.raw[module.name] ?? "", scheme: model.draft.look.scheme)
-            .overlay { if module.name == "powerlevel10k" { Text("Powerlevel10k").tx(12, mono: true).foregroundStyle(.gray) } }
+        ThumbnailView(raw: module.installed ? thumbnails.raw[module.name] : "", scheme: model.draft.look.scheme)
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(module.name == "mzsh" ? "mZSH" : module.name).tx(13, .semibold).foregroundStyle(Socle.C.textStrong).lineLimit(1)
                 Muted(module.installed ? originName(module.origin) : T("À télécharger"), size: 11)
             }
             Spacer(minLength: 4)
-            Button { membership($model.draft.favorites, module.name).wrappedValue.toggle() } label: {
-                Text(favorite ? "★" : "☆").tx(14).foregroundStyle(favorite ? Socle.C.warning : Socle.C.textMuted).frame(width: 24, height: 28)
+            IconButton(symbol: favorite ? "star.fill" : "star", label: T("Favori"), color: favorite ? Socle.C.warning : Socle.C.textMuted) {
+                membership($model.draft.favorites, module.name).wrappedValue.toggle()
             }
-            .buttonStyle(.plain).accessibilityLabel(T("Favori"))
         }
         .padding(.leading, 10).padding(.trailing, 4).frame(minHeight: 46)
         }
@@ -131,7 +129,7 @@ struct PromptPage: View {
                     .multilineTextAlignment(.center)
                 Btn(T("Passer au thème mZSH"), primary: true) { model.draft.theme = "mzsh" }
             }
-            .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(24).frame(maxWidth: .infinity)
             .background(Socle.C.surface, in: RoundedRectangle(cornerRadius: 4))
         } else {
             VStack(spacing: 10) {
@@ -142,11 +140,11 @@ struct PromptPage: View {
                     Muted(T("Sur deux lignes"))
                     Switch(on: $model.draft.prompt.twoLines, label: T("Sur deux lignes"))
                 }
-                HStack(alignment: .top, spacing: 12) {
-                    Card(title: T("Blocs"), note: T("Glissez pour changer l'ordre"), scroll: true) {
+                Columns {
+                    Card(title: T("Blocs"), note: T("Glissez pour changer l'ordre")) {
                         ForEach($model.draft.prompt.blocks) { $b in
                             Row(label: blockName(b.kind), selected: b.kind == selected) {
-                                Text("⋮⋮").tx(12).foregroundStyle(Socle.C.textMuted).accessibilityHidden(true)
+                                Grip()
                                 Switch(on: $b.on, label: blockName(b.kind))
                             }
                             .contentShape(Rectangle())
@@ -203,8 +201,8 @@ struct LookPage: View {
 
     var body: some View {
         let schemes = mZSHCore.ColorScheme.builtIn + (mZSHCore.ColorScheme.builtIn.contains(model.draft.look.scheme) ? [] : [model.draft.look.scheme])
-        HStack(alignment: .top, spacing: 12) {
-            Card(title: T("Jeu de couleurs"), scroll: true) {
+        Columns {
+            Card(title: T("Jeu de couleurs")) {
                 ForEach(schemes, id: \.name) { s in
                     Button { model.draft.look.scheme = s } label: {
                         Row(label: s.name, selected: model.draft.look.scheme == s) {
@@ -224,7 +222,7 @@ struct LookPage: View {
                 }
                 .padding(.top, 8)
             }
-            Card(title: T("Texte et fenêtre"), scroll: true) {
+            Card(title: T("Texte et fenêtre")) {
                 Row(label: T("Police")) {
                     Menu(model.draft.look.font) {
                         ForEach(fonts, id: \.self) { f in Button(f) { model.draft.look.font = f } }

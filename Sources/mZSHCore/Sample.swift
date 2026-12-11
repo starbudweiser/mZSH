@@ -17,9 +17,30 @@ public extension ShellPreview {
         let p = try prepare(c, paths: paths, dir: dir)
         let rc = dir.appendingPathComponent(".zshrc")
         try rc.write("zstyle ':omz:alpha:lib:git' async-prompt no\n" + (rc.text ?? ""))
-        let script = "cd \(Generator.quote(p.cwd.path)); for f in $precmd_functions; do $f; done; (( $+functions[precmd] )) && precmd; print -rn -- $'\\x02'; print -rP -- \"$PROMPT\""
-        let out = try mZSHRun("/usr/bin/env", ["-i"] + p.env + ["/bin/zsh", "-d", "-i", "-c", script])
+        let file = dir.appendingPathComponent("invite.txt")
+        // `ulimit -t` : un thème qui boucle s'arrête même si l'appli est quittée. COLUMNS : certains bouclent sans largeur.
+        let script = "ulimit -t 5; COLUMNS=100; LINES=30; cd \(Generator.quote(p.cwd.path)); for f in $precmd_functions; do $f; done; (( $+functions[precmd] )) && precmd; print -rn -- $'\\x02'; print -rP -- \"$PROMPT\""
+        let out = try capture("/usr/bin/env", ["-i"] + p.env + ["COLUMNS=100", "LINES=30", "/bin/zsh", "-d", "-i", "-c", script], to: file, timeout: 8)
         return out.components(separatedBy: "\u{2}").last ?? ""
+    }
+
+    /// Sortie vers un fichier (un démon lancé par le thème ne bloque pas la lecture) et délai maximal.
+    private static func capture(_ tool: String, _ args: [String], to file: URL, timeout: TimeInterval) throws -> String {
+        FileManager.default.createFile(atPath: file.path, contents: nil)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: tool)
+        p.arguments = args
+        p.standardInput = FileHandle.nullDevice
+        p.standardOutput = try FileHandle(forWritingTo: file)
+        p.standardError = FileHandle.nullDevice
+        let done = DispatchSemaphore(value: 0)
+        p.terminationHandler = { _ in done.signal() }
+        try p.run()
+        if done.wait(timeout: .now() + timeout) == .timedOut {
+            kill(p.processIdentifier, SIGKILL)
+            throw RunError("délai dépassé")
+        }
+        return String(decoding: try Data(contentsOf: file), as: UTF8.self)
     }
 
     /// Deux premières lignes non vides, découpées par couleur. `ansi` : les 16 couleurs du jeu choisi.

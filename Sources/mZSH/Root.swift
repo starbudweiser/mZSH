@@ -29,8 +29,14 @@ struct RootView: View {
                             Btn(T("Fermer")) { model.failure = nil }
                         }
                     }
-                    if model.page.hasPreview { PreviewPane(model: model) }
-                    page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    if model.page.hasPreview { PreviewPane(model: model, fills: compact) }
+                    if compact {
+                        page.environment(\.cardStretch, true).fixedSize(horizontal: false, vertical: true)
+                    } else if shortPage {
+                        ScrollView { page.environment(\.cardStretch, true) }
+                    } else {
+                        page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
                 }
                 .padding(16)
             }
@@ -47,6 +53,20 @@ struct RootView: View {
                 .ignoresSafeArea()
             }
         }
+    }
+
+    @AppStorage("textScale") private var textScale = 1.0
+    /// Pages de cartes courtes : l'aperçu prend la place restante.
+    private var shortPage: Bool { [.prompt, .look, .alias, .paths, .options].contains(model.page) }
+    /// Contenu qui tient à coup sûr ; au-delà, l'aperçu reste à sa taille et la page défile.
+    private var compact: Bool {
+        let d = model.draft
+        let fits = switch model.page {
+        case .alias: d.aliases.count <= 7
+        case .paths: d.paths.count <= 7 && d.variables.count + d.secrets.count <= 6
+        default: true
+        }
+        return shortPage && fits && textScale <= 1
     }
 
     private var header: some View {
@@ -127,24 +147,24 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             section(T("Apparence"))
-            item(.themes, "◐", T("Thèmes"), model.themes.count)
-            item(.prompt, "❯", T("Invite"))
-            item(.look, "Aa", T("Apparence iTerm"))
+            item(.themes, "paintpalette", T("Thèmes"), model.themes.count)
+            item(.prompt, "chevron.right.square", T("Invite"))
+            item(.look, "textformat.size", T("Apparence iTerm"))
             section(T("Shell"))
-            item(.plugins, "+", T("Extensions"), model.draft.plugins.count)
-            item(.alias, "=", T("Alias"), model.draft.aliases.count)
-            item(.paths, "/", T("Chemins et variables"), model.draft.paths.count + model.draft.variables.count + model.draft.secrets.count)
-            item(.options, "≡", T("Options du shell"))
+            item(.plugins, "puzzlepiece.extension", T("Extensions"), model.draft.plugins.count)
+            item(.alias, "arrow.right.square", T("Alias"), model.draft.aliases.count)
+            item(.paths, "folder", T("Chemins et variables"), model.draft.paths.count + model.draft.variables.count + model.draft.secrets.count)
+            item(.options, "slider.horizontal.3", T("Options du shell"))
             section(T("Application"))
-            item(.backups, "↺", T("Sauvegardes"), model.backups.count)
-            item(.settings, "⚙", T("Réglages"))
+            item(.backups, "clock.arrow.circlepath", T("Sauvegardes"), model.backups.count)
+            item(.settings, "gearshape", T("Réglages"))
             Spacer()
             Muted(model.installed ? T("Moteur mZSH actif") : T("mZSH n'est pas encore installé")).padding(.horizontal, 10)
             if let s = model.startup { Muted(String(format: T("Ouverture d'un onglet : %.2f s"), s)).padding(.horizontal, 10) }
             Color.clear.frame(height: 6)
         }
         .padding(8)
-        .frame(width: 219)
+        .frame(width: 232)
         .background(Socle.C.surfaceRaised)
     }
 
@@ -169,12 +189,12 @@ private struct SidebarItem: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Text(glyph).tx(11, .semibold, mono: true).foregroundStyle(Socle.C.textMuted).frame(width: 18)
+                Image(systemName: glyph).font(.system(size: 17)).foregroundStyle(selected ? Socle.C.textStrong : Socle.C.textMuted).frame(width: 24)
                 Text(title).tx(13, selected ? .semibold : .regular).lineLimit(2).foregroundStyle(selected ? Socle.C.textStrong : Socle.C.text)
                 Spacer(minLength: 4)
                 if count > 0 { Muted("\(count)", size: 11) }
             }
-            .padding(.horizontal, 8).frame(minHeight: 32)
+            .padding(.horizontal, 8).frame(minHeight: 36)
             .background(selected ? Socle.C.surfaceSelected : hover ? Socle.C.surfaceHover : .clear, in: RoundedRectangle(cornerRadius: 4))
             .contentShape(Rectangle())
         }
@@ -186,6 +206,7 @@ private struct SidebarItem: View {
 @MainActor
 struct PreviewPane: View {
     @ObservedObject var model: AppModel
+    var fills = false
     @State private var tall = false
 
     var body: some View {
@@ -204,7 +225,7 @@ struct PreviewPane: View {
             }
             .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 3)
             .background(Socle.C.surfaceRaised)
-            TerminalPreview(model: model).frame(height: tall ? 340 : 176)
+            TerminalPreview(model: model).frame(minHeight: tall ? 340 : 176, maxHeight: fills ? .infinity : tall ? 340 : 176)
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Socle.C.border))

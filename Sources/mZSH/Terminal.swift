@@ -21,7 +21,7 @@ struct TerminalPreview: NSViewRepresentable {
             }
         }
 
-        override func layout() { super.layout(); terminal?.frame = bounds.insetBy(dx: 10, dy: 6) }
+        override func layout() { super.layout(); if bounds.width > 200 { terminal?.frame = bounds.insetBy(dx: 10, dy: 6) } }
 
         func stop() { terminal?.terminate(); terminal?.removeFromSuperview(); terminal = nil }
 
@@ -35,7 +35,9 @@ struct TerminalPreview: NSViewRepresentable {
             let look = model.draft.look
             layer?.backgroundColor = Self.ns(look.scheme.background).cgColor
             guard let p = try? ShellPreview.prepare(model.draft, paths: model.paths, dir: model.previewDir, scene: model.scene) else { return }
-            let term = LocalProcessTerminalView(frame: bounds.insetBy(dx: 10, dy: 6))
+            // Avant la mise en page, la vue n'a pas de taille : certains thèmes bouclent sur un terminal trop étroit.
+            let frame = bounds.width > 200 ? bounds.insetBy(dx: 10, dy: 6) : NSRect(x: 10, y: 6, width: 900, height: 170)
+            let term = LocalProcessTerminalView(frame: frame)
             term.font = NSFont(name: look.font, size: CGFloat(look.size)) ?? .monospacedSystemFont(ofSize: CGFloat(look.size), weight: .regular)
             term.installColors(look.scheme.ansi.map {
                 let c = mZSHCore.ColorScheme.rgb($0)

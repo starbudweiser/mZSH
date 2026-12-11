@@ -1,28 +1,45 @@
-// Vignettes des thèmes, calculées à la demande, une à la fois.
+// Vignettes des thèmes : quatre à la fois, les dernières demandées (donc visibles) d'abord.
 import SwiftUI
 import mZSHCore
 
 @MainActor
 final class Thumbnails: ObservableObject {
     @Published private(set) var raw: [String: String] = [:]
-    private var asked = Set<String>()
-    private let queue = DispatchQueue(label: "mzsh.vignettes", qos: .utility)
+    private var waiting: [(theme: String, config: Config)] = []
+    private var known: [String: String] = [:]
+    private var free = [0, 1, 2, 3]
 
     func request(_ theme: String, config: Config, paths: Paths, dir: URL) {
-        let key = theme == "mzsh" ? "mzsh \(Generator.theme(config.prompt).hashValue)" : theme
-        guard theme != "powerlevel10k", asked.insert(key).inserted else { return }
+        let key = theme == "mzsh" ? Generator.theme(config.prompt) : theme
+        waiting.removeAll { $0.theme == theme }
+        guard known[theme] != key else { return }
         var c = config
         c.theme = theme
-        let folder = dir.appendingPathComponent("vignettes")
-        queue.async {
-            let out = (try? ShellPreview.sample(c, paths: paths, dir: folder)) ?? ""
-            DispatchQueue.main.async { self.raw[theme] = out }
+        waiting.append((theme, c))
+        next(paths: paths, dir: dir)
+    }
+
+    private func next(paths: Paths, dir: URL) {
+        while !free.isEmpty, !waiting.isEmpty {
+            let slot = free.removeLast()
+            let job = waiting.removeLast()
+            known[job.theme] = job.theme == "mzsh" ? Generator.theme(job.config.prompt) : job.theme
+            let folder = dir.appendingPathComponent("vignettes-\(slot)")
+            DispatchQueue.global(qos: .userInitiated).async {
+                let out = (try? ShellPreview.sample(job.config, paths: paths, dir: folder)) ?? ""
+                DispatchQueue.main.async {
+                    self.raw[job.theme] = out
+                    self.free.append(slot)
+                    self.next(paths: paths, dir: dir)
+                }
+            }
         }
     }
 }
 
 struct ThumbnailView: View {
-    let raw: String
+    /// `nil` : en cours de calcul.
+    let raw: String?
     let scheme: mZSHCore.ColorScheme
 
     private func color(_ hex: String) -> Color {
@@ -41,9 +58,14 @@ struct ThumbnailView: View {
     }
 
     var body: some View {
+        let lines = raw.map { ShellPreview.runs($0, ansi: scheme.ansi) } ?? []
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(ShellPreview.runs(raw, ansi: scheme.ansi).enumerated()), id: \.offset) { _, runs in
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, runs in
                 Text(line(runs)).font(.custom("MesloLGS NF", fixedSize: 11)).lineLimit(1).truncationMode(.tail)
+            }
+            if lines.isEmpty {
+                Text(raw == nil ? "…" : T("Visible dans l'aperçu")).font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(color(scheme.foreground).opacity(0.55))
             }
         }
         .padding(.horizontal, 10)
