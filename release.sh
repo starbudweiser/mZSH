@@ -14,4 +14,5 @@ ZIP="$DIST/mZSH-$VERSION.zip"
 mv "$DIST/mZSH.zip" "$ZIP"
 (cd "$DIST" && shasum -a 256 "${ZIP:t}" > "${ZIP:t}.sha256")
 git tag "$TAG" && git push -q origin "$TAG"
-gh release create "$TAG" "$ZIP" "$ZIP.sha256" --title "mZSH $VERSION" --notes "${1:-mZSH $VERSION}"
+python3 "/Volumes/OWC 6To/TAF/DEV/_TOOLS/release_notes.py" mZSH "$VERSION" --sha "$ZIP.sha256" -o "$DIST/notes.md"
+gh release create "$TAG" "$ZIP" "$ZIP.sha256" --title "mZSH $VERSION" --notes-file "$DIST/notes.md"
