@@ -1,0 +1,7 @@
+.build/
+*.app/
+dist/
+dev/work/
+dev/archives/
+.DS_Store
+Icon?

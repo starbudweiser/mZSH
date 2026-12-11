@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>mZSH, maquettes détaillées (Socle standard)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;background:#0b0b0d;color:#e4dccb;padding:18px}
+.top{display:flex;gap:14px;margin-bottom:14px;align-items:center;color:#a29c90}
+.top button{border:0;background:#1c1c1f;color:#e4dccb;font:inherit;padding:5px 14px;border-radius:4px;cursor:pointer}
+.top button.on{background:#35353a}
+.win{--bg:#131316;--card:#1c1c1f;--raised:#232327;--ctl:#2c2c31;--sel:#35353a;--sunk:#0c0c0e;--line:#303035;
+ --t:#e4dccb;--ts:#f3ead8;--t2:#a29c90;--accf:#0369a1;--onacc:#f3ead8;--link:#409cff;--m:#7fd1c7;--ok:#30d158;--warn:#ff9f0a;
+ width:1160px;height:800px;position:relative;overflow:hidden;background:var(--bg);color:var(--t);border-radius:12px;box-shadow:0 0 0 1px #303035}
+.win.light{--bg:#ece3d0;--card:#f7f1e3;--raised:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--sunk:#e6dcc4;--line:#d6c9ab;
+ --t:#2b2619;--ts:#1c180e;--t2:#5c533d;--link:#035a87;--onacc:#fff;--m:#0f6b62;--ok:#276038;--warn:#764b06;box-shadow:0 0 0 1px #c0b08c}
+.band{position:absolute;inset:0 0 auto 0;height:52px;background:var(--raised);border-bottom:1px solid var(--line);display:flex;align-items:center;padding-left:20px}
+.lights{display:flex;gap:11px;margin-right:28px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i+i{background:#febc2e}.lights i+i+i{background:#28c840}
+.brand{font-weight:700;font-size:15px;color:var(--ts)}.brand b{color:var(--m)}
+aside{position:absolute;top:52px;bottom:0;left:0;width:220px;background:var(--raised);border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column}
+nav{flex:1}
+nav h4{font-size:11px;color:var(--t2);padding:12px 10px 5px;font-weight:600}
+nav a{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;white-space:nowrap;border-radius:4px;cursor:pointer}
+nav a:hover{background:var(--ctl)}nav a.on{background:var(--sel);color:var(--ts);font-weight:600}
+nav .g{width:16px;text-align:center;font:600 11px Menlo,monospace;color:var(--t2)}
+nav small{margin-left:auto;color:var(--t2);font-size:11px}
+.state{font-size:12px;color:var(--t2);padding:10px}
+main{position:absolute;inset:52px 0 0 220px;display:flex;flex-direction:column;gap:12px;padding:16px}
+.head{display:flex;align-items:center;gap:8px}
+.head h1{font-size:20px;color:var(--ts);margin-right:auto;line-height:1.2}
+.head h1 small{display:block;font-size:12px;font-weight:400;color:var(--t2)}
+button.b{border:0;font:inherit;font-weight:500;background:var(--ctl);color:var(--t);height:32px;padding:0 14px;border-radius:4px;cursor:pointer;white-space:nowrap}
+button.b.pri{background:var(--accf);color:var(--onacc)}
+
+/* terminal d'aperçu, permanent */
+.pv{flex:none;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.pvbar{display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;background:var(--raised);font-size:12px;color:var(--t2)}
+.pvbar b{color:var(--ts)}.pvbar .r{margin-left:auto;display:flex;gap:4px}
+.pvbar button{border:0;font:inherit;background:var(--ctl);color:var(--t);height:24px;padding:0 10px;border-radius:4px;cursor:pointer}
+.term{height:172px;padding:10px 14px;font:13px/21px "MesloLGS NF",Menlo,monospace;overflow:hidden;white-space:pre}
+.term .l{height:21px;white-space:pre}
+.sp{float:right}
+.sg{display:inline-block;vertical-align:top;height:19px;line-height:19px;padding:0 7px}
+.ar{display:inline-block;vertical-align:top;width:0;height:0;border-top:9.5px solid transparent;border-bottom:9.5px solid transparent;border-left:8px solid}
+.cur{display:inline-block;vertical-align:middle;width:8px;height:15px}
+
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.cols{flex:1;min-height:0;display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.box h3{font-size:14px;color:var(--ts);padding:0 0 6px;display:flex;align-items:baseline;gap:8px}.box h3 small{margin-left:auto;font-size:12px;font-weight:400;color:var(--t2)}
+.f{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px;border-bottom:1px solid var(--line);flex:none}
+.f:last-child{border:0}
+.f .d{margin-right:auto}.f .d small{display:block;color:var(--t2);font-size:12px}
+.mono{font:12px Menlo,monospace}.mut{color:var(--t2)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+.field{background:var(--sunk);border:0;border-radius:0;color:var(--t);font:inherit;height:32px;padding:0 12px;display:flex;align-items:center;gap:20px;white-space:nowrap}
+.sw{width:34px;height:20px;border-radius:999px;background:var(--ctl);position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#f3ead8;top:2px;left:2px}
+.sw.on{background:var(--accf)}.sw.on::after{left:16px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:4px;padding:2px;flex:none}
+.seg span{padding:4px 10px;border-radius:4px;font-size:12px;color:var(--t2);cursor:pointer;white-space:nowrap}.seg span.on{background:var(--accf);color:var(--onacc)}
+.tools{display:flex;gap:8px;align-items:center}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start}
+.th{border:1px solid var(--line);border-radius:4px;background:var(--card);cursor:pointer;overflow:hidden}
+.th:hover{background:var(--ctl)}.th.on{background:var(--sel);border-color:var(--link)}
+.th .mini{background:#0c0c0e;color:#e4dccb;height:54px;padding:6px 10px;font:11px/21px Menlo,monospace;overflow:hidden;white-space:pre}
+.th .mini .l{height:21px;white-space:pre}
+.th .mini .sg{height:17px;line-height:17px;padding:0 5px}.th .mini .ar{border-top-width:8.5px;border-bottom-width:8.5px}
+.th .nm{display:flex;padding:7px 10px;gap:8px;font-weight:600;color:var(--ts)}.th .nm small{margin-left:auto;font-weight:400;color:var(--t2)}
+.sws{display:flex;gap:6px}.sws i{width:20px;height:20px;border-radius:4px;cursor:pointer}.sws i.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--link)}
+.sch{display:flex;gap:2px}.sch i{width:12px;height:18px}
+.foot{display:flex;justify-content:space-between;color:var(--t2);font-size:12px}
+
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center}
+.light .scrim{background:rgba(43,38,25,.45)}
+.dlg{width:640px;background:var(--card);border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:20px;color:var(--ts)}
+</style></head><body>
+<div class="top"><button id="dk" class="on">Sombre</button><button id="lt">Sable</button><button id="first">Premier lancement</button>
+ <span>Maquette : le terminal est imité ici ; dans l'appli, c'est un vrai zsh.</span></div>
+<div id="fit"><div class="win">
+ <div class="band"><div class="lights"><i></i><i></i><i></i></div><div class="brand"><b>m</b>ZSH</div></div>
+ <aside><nav id="nav"></nav><div class="state">Moteur mZSH actif<br>Ouverture d'un onglet : 0,09 s</div></aside>
+ <main></main>
+ <div class="scrim" id="dlg"><div class="dlg">
+  <h2>Passer à mZSH</h2>
+  <div class="mut">Voici ce qui a été trouvé sur ce Mac. Rien n'est modifié avant votre accord.</div>
+  <div class="box">
+   <div class="f"><span class="d">Oh My Zsh<small>Thème powerlevel10k, extension git</small></span><span class="ok">repris</span></div>
+   <div class="f"><span class="d">Alias et chemins<small>2 alias, 6 chemins, 3 variables</small></span><span class="ok">repris</span></div>
+   <div class="f"><span class="d">Clés d'API en clair<small>2 variables Gemini dans .zshrc</small></span><span class="warn">Placer dans le Trousseau</span><span class="sw on"></span></div>
+   <div class="f"><span class="d">Intégration iTerm<small>Conservée telle quelle</small></span><span class="ok">reprise</span></div>
+  </div>
+  <div class="mut">Vos fichiers .zshrc et .p10k.zsh sont copiés dans les sauvegardes. Le dossier Oh My Zsh reste en place.</div>
+  <div style="display:flex;justify-content:center;gap:8px"><button class="b" id="later">Plus tard</button><button class="b pri" id="go">Sauvegarder et passer à mZSH</button></div>
+ </div></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s);
+const S={page:'themes',theme:'agnoster',style:'pills',two:true,sugg:true,hl:true,scheme:0,font:13,op:100,cursor:'bloc',filter:'Tous'};
+const NAV=[['Apparence'],['themes','◐','Thèmes',144],['prompt','❯','Invite'],['iterm','Aa','Apparence iTerm'],['Shell'],['ext','+','Extensions',3],['alias','=','Alias',2],['paths','/','Chemins et variables',11],['Application'],['backup','↺','Sauvegardes',2],['settings','⚙','Réglages']];
+const SCH=[['Nuit mZSH','#0c0c0e','#e4dccb',['#ff8b83','#8fe0a3','#ffd08a','#84c2ff','#dfacf8','#98d8e3']],
+ ['Dracula','#282a36','#f8f8f2',['#ff5555','#50fa7b','#f1fa8c','#bd93f9','#ff79c6','#8be9fd']],
+ ['Solarized sombre','#002b36','#93a1a1',['#dc322f','#859900','#b58900','#268bd2','#d33682','#2aa198']],
+ ['Sable','#f7f1e3','#2b2619',['#9e2c1b','#276038','#764b06','#035a87','#7b3f8c','#0f6b62']]];
+
+/* ---- invites ---- */
+const col=()=>SCH[S.scheme][3];
+const c=(i,t,b)=>`<span style="color:${col()[i]}${b?';font-weight:700':''}">${t}</span>`;
+const power=list=>list.map(([i,t],k)=>`<span class="sg" style="background:${i<0?'#3a3a40':col()[i]};color:${i<0?'#f3ead8':SCH[S.scheme][1]}">${t}</span><span class="ar" style="border-left-color:${i<0?'#3a3a40':col()[i]};background:${list[k+1]?(list[k+1][0]<0?'#3a3a40':col()[list[k+1][0]]):'transparent'}"></span>`).join('')+'&nbsp;';
+const THEMES={
+ 'mZSH':{src:'mZSH',p:cmd=>{
+   const b=[[3,'~/DEV/mZSH'],[1,'main ±2'],[5,'14:32']];
+   const h=S.style==='power'?power(b):b.map(([i,t])=>S.style==='pills'?`<span class="sg" style="background:${col()[i]};color:${SCH[S.scheme][1]};border-radius:10px;margin-right:6px">${t}</span>`:c(i,t)+' ').join('');
+   return S.two?[h,c(1,'❯ ',1)+cmd]:[h+c(1,'❯ ',1)+cmd]}},
+ 'powerlevel10k':{src:'Installé',p:cmd=>[power([[-1,''],[3,'~/DEV/mZSH'],[2,' main !2']])+'<span class="sp mut" style="opacity:.6">14:32</span>',c(1,'❯ ')+cmd]},
+ 'robbyrussell':{src:'Oh My Zsh',p:cmd=>[c(1,'➜  ',1)+c(5,'mZSH ',1)+c(3,'git:(',1)+c(0,'main',1)+c(3,') ',1)+c(2,'✗ ',1)+cmd]},
+ 'agnoster':{src:'Oh My Zsh',p:cmd=>[power([[-1,'stephan@mac'],[3,'~/DEV/mZSH'],[2,'⎇ main ±']])+cmd]},
+ 'af-magic':{src:'Oh My Zsh',p:cmd=>[c(2,'~/DEV/mZSH')+c(4,' (main')+c(2,'*')+c(4,') ')+c(4,'» ',1)+cmd]},
+ 'bira':{src:'Oh My Zsh',p:cmd=>['╭─'+c(1,'stephan@mac ',1)+c(3,'~/DEV/mZSH ',1)+c(2,'‹main●›'),'╰─'+'<b>$</b> '+cmd]},
+ 'ys':{src:'Oh My Zsh',p:cmd=>[c(3,'# ',1)+c(5,'stephan')+' @ '+c(1,'mac')+' in '+c(2,'~/DEV/mZSH',1)+' on git:'+c(5,'main')+c(0,' x')+' [14:32:07]',c(0,'$ ',1)+cmd]},
+ 'candy':{src:'Oh My Zsh',p:cmd=>[c(1,'stephan@mac ',1)+c(3,'[14:32:07] ',1)+'['+c(5,'~/DEV/mZSH')+'] '+c(1,'[main')+c(0,' ●')+c(1,']'),c(3,'-> ')+c(3,'% ',1)+cmd]},
+ 'fishy':{src:'Oh My Zsh',p:cmd=>[c(1,'stephan@mac')+' '+c(1,'~/D/mZSH')+' (main)> '+cmd]}};
+
+function terminal(){
+ const s=SCH[S.scheme],T=THEMES[S.theme];
+ const git=(S.hl?c(1,'git'):'git')+' status -s';
+ const cur=`<span class="cur" style="background:${s[2]};${S.cursor==='barre'?'width:2px':S.cursor==='souligne'?'height:2px;vertical-align:bottom':''}"></span>`;
+ const typing=(S.hl?c(1,'python'):'python')+' '+cur+(S.sugg?'<span style="opacity:.45">-m venv .venv</span>':'');
+ const lines=[...T.p(git),' M README.md','?? Sources/Prompt.swift',...T.p(typing)];
+ return `<div class="term" style="background:${s[1]};color:${s[2]};font-size:${S.font}px;opacity:${S.op/100}">${lines.map(l=>`<div class="l">${l}</div>`).join('')}</div>`;
+}
+const preview=()=>`<div class="pv"><div class="pvbar"><b>Aperçu en direct</b><span>${S.theme} · ${SCH[S.scheme][0]} · MesloLGS ${S.font} pt · vous pouvez taper dedans</span>
+ <div class="r"><button>Dossier avec git ▾</button><button>Détacher</button><button>Essayer dans iTerm</button></div></div>${terminal()}</div>`;
+
+const sw=(on,k)=>`<span class="sw ${on?'on':''}" ${k?`data-t="${k}"`:''}></span>`;
+const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<span class="${String(S[k])===String(v)?'on':''}" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
+const row=(label,help,right)=>`<div class="f"><span class="d">${label}${help?`<small>${help}</small>`:''}</span>${right}</div>`;
+const box=(title,rows,note='')=>`<div class="box"><h3>${title}<small>${note}</small></h3>${rows}</div>`;
+const apply='<button class="b">Annuler</button><button class="b pri">Appliquer au Terminal</button>';
+
+const PAGES={
+ themes:()=>{
+  const list=Object.entries(THEMES).filter(([n,t])=>S.filter==='Tous'||t.src===S.filter);
+  const keep=S.theme;
+  const cards=list.map(([n,t])=>{S.theme=n;const l=t.p('').slice(0,2);S.theme=keep;
+    return `<div class="th ${n===keep?'on':''}" data-th="${n}"><div class="mini">${l.map(x=>`<div class="l">${x}</div>`).join('')}</div><div class="nm">${n}<small>${t.src}</small></div></div>`}).join('');
+  return ['Thèmes','Cliquez sur un thème : l\'aperçu change aussitôt.','<button class="b">Importer un thème…</button>'+apply,
+  `<div class="tools"><div class="field mut" style="width:240px">Rechercher parmi 144 thèmes</div>${seg('filter',[['Tous','Tous'],['mZSH','mZSH'],['Oh My Zsh','Oh My Zsh'],['Installé','Installés']])}
+   <span class="mut" style="margin-left:auto">★ Favoris : 2</span><button class="b">Mettre à jour les thèmes</button></div><div class="grid">${cards}</div>`]},
+ prompt:()=>{
+  if(S.theme!=='mZSH') return ['Invite','Les blocs se règlent sur le thème mZSH.',apply,
+   `<div class="box" style="align-items:center;justify-content:center;gap:12px;flex:1"><b>Le thème « ${S.theme} » dessine sa propre invite.</b><span class="mut">Ses couleurs viennent du jeu de couleurs iTerm. Pour composer bloc par bloc, passez au thème mZSH.</span><button class="b pri" data-th="mZSH">Passer au thème mZSH</button></div>`];
+  const blocks=[['Dossier',1,'~/DEV/mZSH'],['Git',1,'main ±2'],['Heure',1,'14:32'],['Python',0,'.venv'],['Durée',0,'3,2 s'],['Erreur',0,'✘ 1']];
+  return ['Invite','Composez la ligne affichée avant vos commandes.',apply,
+  `<div class="tools"><span class="mut">Style</span>${seg('style',[['pills','Pastilles'],['power','Powerline'],['plain','Sobre']])}<span class="mut" style="margin-left:auto">Sur deux lignes</span>${sw(S.two,'two')}</div>
+  <div class="cols">${box('Blocs',blocks.map(([n,on,ex],i)=>`<div class="f" style="${i?'':'background:var(--sel)'}"><span class="mut">⋮⋮</span><span class="d">${n}</span><span class="mono mut">${ex}</span>${sw(on)}</div>`).join(''),'Glissez pour changer l\'ordre')}
+  ${box('Bloc « Dossier »',row('Couleur','',`<div class="sws">${col().map((x,i)=>`<i class="${i===3?'on':''}" style="background:${x}"></i>`).join('')}</div>`)+row('Chemin','','<div class="seg"><span>Complet</span><span class="on">Raccourci</span><span>Dossier seul</span></div>')+row('Pictogramme','',sw(1))+row('Texte en gras','',sw(0))+row('Position','','<div class="seg"><span class="on">À gauche</span><span>À droite</span></div>'))}</div>`]},
+ iterm:()=>['Apparence iTerm','mZSH écrit son propre profil iTerm, sans toucher aux vôtres.',apply,
+  `<div class="cols">${box('Jeu de couleurs',SCH.map((s,i)=>`<div class="f" data-k="scheme" data-v="${i}" style="cursor:pointer;padding:0 6px;${i===S.scheme?'background:var(--sel)':''}"><span class="d">${s[0]}</span><span class="sch"><i style="background:${s[1]}"></i>${s[3].map(x=>`<i style="background:${x}"></i>`).join('')}</span></div>`).join('')+'<div style="padding-top:8px"><button class="b">Importer un .itermcolors…</button></div>')}
+  ${box('Texte et fenêtre',row('Police','','<span class="field">MesloLGS NF <span>▾</span></span>')+row('Taille','',seg('font',[[12,'12'],[13,'13'],[14,'14'],[15,'15']]))+row('Curseur','',seg('cursor',[['bloc','Bloc'],['barre','Barre'],['souligne','Souligné']]))+row('Opacité','La transparence se juge dans iTerm',seg('op',[[100,'100 %'],[92,'92 %'],[85,'85 %']]))+row('Profil par défaut d\'iTerm','',sw(1)))}</div>`],
+ ext:()=>['Extensions','Chaque extension s\'essaie dans l\'aperçu avant d\'être appliquée.',apply,
+  `<div class="cols">${box('Confort de frappe',row('Suggestions','La suite proposée en gris, → pour accepter',sw(S.sugg,'sugg'))+row('Coloration','Commande valide ou non, pendant la frappe',sw(S.hl,'hl'))+row('Recherche dans l\'historique','↑ filtre sur le début de la ligne',sw(1))+row('Saut de dossier','z mzsh rejoint le dossier le plus utilisé',sw(0)),'3 actives')}
+  ${box('Outils',row('git','gst, gco, gp et les autres raccourcis',sw(1))+row('brew','Complétion et raccourcis',sw(0))+row('python','Activation automatique des .venv',sw(0))+row('macos','ofd, quick-look, dossier du Finder',sw(0))+row('Extensions Oh My Zsh','Plus de 300, à ajouter au choix','<button class="b">Parcourir…</button>'))}</div>`],
+ alias:()=>['Alias','Vos raccourcis de commandes.','<button class="b">Nouvel alias</button>'+apply,
+  `<div class="cols" style="grid-template-columns:1.2fr 1fr">${box('Mes alias',row('<span class="mono" style="background:var(--sel)">python</span>','','<span class="mono mut">python3</span>'+sw(1))+row('<span class="mono">pip</span>','','<span class="mono mut">pip3</span>'+sw(1)),'2')}
+  ${box('Alias « python »',row('Raccourci','','<span class="field mono" style="width:220px">python</span>')+row('Commande','','<span class="field mono" style="width:220px">python3</span>')+row('Actif','',sw(1))+row('Vérification','','<span class="ok">python3 trouvé</span>')+'<div style="margin-top:auto;display:flex;justify-content:center"><button class="b">Supprimer</button></div>')}</div>`],
+ paths:()=>['Chemins et variables','L\'ordre du PATH décide quel programme répond en premier.','<button class="b">Ajouter…</button>'+apply,
+  `<div class="cols">${box('PATH',['~/.opencode/bin','~/.antigravity-ide/…/bin','~/.minimax/bin','~/.local/bin','/opt/homebrew/opt/tcl-tk/bin','/opt/homebrew/bin'].map(p=>`<div class="f"><span class="mut">⋮⋮</span><span class="d mono">${p}</span><span class="ok">existe</span>${sw(1)}</div>`).join(''),'Glissez pour changer l\'ordre')}
+  <div class="body">${box('Variables',['LDFLAGS','CPPFLAGS','PKG_CONFIG_PATH'].map(v=>row(`<span class="mono">${v}</span>`,'','<span class="mono mut">…/tcl-tk</span>')).join(''))}
+  ${box('Clés secrètes',['GEMINI_API_KEY','GEMINIAPIKEY'].map(v=>row(`<span class="mono">${v}</span>`,'','<span class="mono mut">••••••••</span><button class="b">Modifier</button>')).join(''),'Rangées dans le Trousseau')}</div></div>`],
+ backup:()=>['Sauvegardes','Une copie est faite avant chaque application.','<button class="b">Sauvegarder maintenant</button>',
+  `${box('Historique',row('Avant le passage à mZSH','.zshrc, .p10k.zsh · 11 décembre à 14:02 · conservée définitivement','<button class="b">Voir</button><button class="b">Restaurer</button>')+row('Changement de thème','agnoster · 11 décembre à 14:20','<button class="b">Voir</button><button class="b">Restaurer</button>'))}
+  ${box('Revenir à Oh My Zsh',row('Remettre le Terminal comme avant mZSH','Vos fichiers d\'origine sont rétablis. Vos réglages mZSH sont gardés.','<button class="b">Revenir en arrière…</button>'))}
+  ${box('Lignes ajoutées par d\'autres programmes',row('Aucune nouvelle ligne dans .zshrc','Quand un installateur en ajoute, mZSH propose de la reprendre.','<span class="ok">à jour</span>'))}`],
+ settings:()=>['Réglages','','',
+  `<div class="cols">${box('Apparence et langue',row('Thème de l\'appli','','<div class="seg"><span class="on">Sombre</span><span>Sable</span><span>Auto</span></div>')+row('Langue','','<span class="field">Français <span>▾</span></span>')+row('Taille de l\'interface','⌥ + / ⌥ − / ⌥ 0','<div class="seg"><span>90</span><span class="on">100</span><span>115</span><span>130</span><span>150</span></div>')+row('Police très lisible','',sw(0))+row('Taille du texte','','<div class="seg"><span class="on">100</span><span>115</span><span>130</span><span>150</span></div>'))}
+  <div class="body">${box('Mises à jour',row('Installer automatiquement','Une recherche par jour',sw(1))+row('Version 1.0.0','','<button class="b">Rechercher</button>'))}${box('Thèmes Oh My Zsh',row('Mettre à jour avec l\'appli','',sw(1))+row('144 thèmes disponibles','Licence MIT','<button class="b">Mettre à jour</button>'))}</div></div>`]};
+
+function draw(){
+ $('#nav').innerHTML=NAV.map(n=>n.length===1?`<h4>${n[0]}</h4>`:`<a class="${S.page===n[0]?'on':''}" data-p="${n[0]}"><span class="g">${n[1]}</span>${n[2]}${n[3]?`<small>${n[3]}</small>`:''}</a>`).join('');
+ const [title,sub,acts,body]=PAGES[S.page]();
+ const old=$('.grid')?.scrollTop||0;
+ $('main').innerHTML=`<div class="head"><h1>${title}<small>${sub}</small></h1>${acts}</div>${['backup','settings'].includes(S.page)?'':preview()}<div class="body">${body}</div>`;
+ if($('.grid'))$('.grid').scrollTop=old;
+}
+document.addEventListener('click',e=>{
+ const q=s=>e.target.closest(s);let x;
+ if(x=q('[data-p]'))S.page=x.dataset.p;
+ else if(x=q('[data-th]'))S.theme=x.dataset.th;
+ else if(x=q('[data-k]')){const v=x.dataset.v;S[x.dataset.k]=isNaN(v)?v:+v}
+ else if(x=q('[data-t]'))S[x.dataset.t]=!S[x.dataset.t];
+ else if(q('#first'))return $('#dlg').style.display='flex';
+ else if(q('#later')||q('#go'))return $('#dlg').style.display='none';
+ else if(q('#dk')||q('#lt')){const l=!!q('#lt');$('.win').classList.toggle('light',l);$('#lt').classList.toggle('on',l);$('#dk').classList.toggle('on',!l)}
+ else return;
+ draw();
+});
+function fit(){$('#fit').style.zoom=Math.min(1,(innerWidth-36)/1160)}
+addEventListener('resize',fit);draw();fit();
+</script></body></html>

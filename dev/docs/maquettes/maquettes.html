@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>mZSH, maquettes des trois designs</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;background:#0b0b0d;color:#e4dccb;padding:18px}
+.top{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;background:#1c1c1f;border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:#a29c90;font:inherit;font-weight:500;padding:5px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:#35353a;color:#f3ead8}
+#rtool{display:none;align-items:center;gap:8px;color:#a29c90}
+#fit{transform-origin:top left}
+
+/* ---------- jetons communs ---------- */
+.win{--bg:#131316;--card:#1c1c1f;--raised:#232327;--ctl:#2c2c31;--sel:#35353a;--sunk:#0c0c0e;--line:#303035;
+ --t:#e4dccb;--ts:#f3ead8;--t2:#a29c90;--acc:#0a84ff;--accf:#0369a1;--onacc:#f3ead8;--link:#409cff;--m:#7fd1c7;
+ width:1160px;height:760px;position:relative;overflow:hidden;background:var(--bg);color:var(--t);font-size:13px;border-radius:12px;box-shadow:0 0 0 1px #303035}
+.win.light{--bg:#ece3d0;--card:#f7f1e3;--raised:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--sunk:#e6dcc4;--line:#d6c9ab;
+ --t:#2b2619;--ts:#1c180e;--t2:#5c533d;--acc:#0369a1;--link:#035a87;--onacc:#fff;--m:#0f6b62;box-shadow:0 0 0 1px #c0b08c}
+.lights{display:flex;gap:11px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i+i{background:#febc2e}.lights i+i+i{background:#28c840}
+.brand{font-weight:700;font-size:15px;color:var(--ts)}.brand b{color:var(--m)}
+.nav{display:flex;flex-direction:column;gap:2px;flex:1}
+.nav a{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:var(--rn)}
+.nav a.on{background:var(--sel);color:var(--ts);font-weight:600}
+.nav .g{width:22px;height:22px;display:grid;place-items:center;font:600 11px ui-monospace,Menlo,monospace;color:var(--t2);border-radius:6px}
+.nav small{margin-left:auto;color:var(--t2);font-size:11px}
+.nav h4{font-size:11px;color:var(--t2);padding:14px 10px 5px;font-weight:600}
+.state{font-size:12px;color:var(--t2);padding:10px}
+
+main{position:absolute;display:flex;flex-direction:column;gap:12px;padding:var(--pad)}
+.head{display:flex;align-items:center;gap:8px}
+.head h1{font-size:20px;color:var(--ts);margin-right:auto;line-height:1.2}
+.head h1 small{display:block;font-size:12px;font-weight:400;color:var(--t2)}
+button.b{border:0;font:inherit;font-weight:500;background:var(--ctl);color:var(--t);height:var(--hb);padding:0 14px;border-radius:var(--rc);cursor:pointer}
+button.b.pri{background:var(--accf);color:var(--onacc)}
+.term{background:#0c0c0e;color:#e4dccb;border-radius:var(--rb);padding:14px 16px;height:176px;font:13px/22px "MesloLGS NF",Menlo,ui-monospace,monospace;overflow:hidden;border:var(--bw) solid var(--line)}
+.term .l{white-space:nowrap;height:24px;display:flex;align-items:center}.term .out{color:#a29c90}
+.pr{display:inline-flex;align-items:center;margin-right:8px}
+.seg-p{display:inline-flex;align-items:center;height:20px;padding:0 8px}
+.cur{display:inline-block;width:8px;height:16px;background:#e4dccb;vertical-align:-3px;margin-left:2px}
+.styles{display:flex;gap:8px;align-items:center;color:var(--t2)}
+.chip{border:0;font:inherit;background:var(--ctl);color:var(--t);height:28px;padding:0 13px;border-radius:var(--rch);cursor:pointer}
+.chip.on{background:var(--accf);color:var(--onacc)}
+.cols{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:12px;min-height:0}
+.box{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rb);padding:12px;display:flex;flex-direction:column;gap:2px}
+.box h3{font-size:14px;color:var(--ts);padding:0 4px 8px;display:flex}.box h3 small{margin-left:auto;font-size:12px;font-weight:400;color:var(--t2)}
+.blk{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px;border-radius:var(--rc);cursor:pointer}
+.blk:hover{background:var(--ctl)}.blk.on{background:var(--sel)}
+.grip{color:var(--t2);letter-spacing:-2px}
+.tile{width:26px;height:26px;border-radius:var(--rt);display:grid;place-items:center;font:600 12px ui-monospace,Menlo,monospace;color:#1c1c1f}
+.blk .n{font-weight:600;color:var(--ts);width:110px}.blk .ex{color:var(--t2);font:12px ui-monospace,Menlo,monospace;margin-right:auto}
+.sw{width:34px;height:20px;border-radius:999px;background:var(--ctl);position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--line)}
+.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#f3ead8;top:2px;left:2px}
+.sw.on{background:var(--accf)}.sw.on::after{left:16px}
+.f{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 4px;border-bottom:1px solid var(--line);gap:10px}
+.f:last-child{border:0}
+.sws{display:flex;gap:8px}.sws i{width:22px;height:22px;border-radius:var(--rt);cursor:pointer}.sws i.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--link)}
+.mini{display:inline-flex;background:var(--sunk);border-radius:var(--rch);padding:2px}
+.mini span{padding:3px 10px;border-radius:var(--rch);font-size:12px;color:var(--t2)}.mini span.on{background:var(--ctl);color:var(--ts)}
+.foot{display:flex;justify-content:space-between;color:var(--t2);font-size:12px}
+
+/* ---------- bandeau « Mix 2 », commun aux trois designs ---------- */
+.band{position:absolute;inset:0 0 auto 0;height:52px;background:var(--raised);border-bottom:1px solid var(--line);display:flex;align-items:center;padding-left:20px}
+.band .lights{margin-right:28px}
+/* ---------- 1. Socle standard ---------- */
+[data-d=std]{--rn:4px;--rc:4px;--rch:4px;--rb:4px;--rt:4px;--bw:1px;--hb:32px;--pad:16px}
+[data-d=std] aside{position:absolute;top:52px;bottom:0;left:0;width:220px;background:var(--raised);border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column}
+[data-d=std] main{inset:52px 0 0 220px}
+/* ---------- 2 et 3. Flat Mat / Flat Round (variante à bandeau) ---------- */
+[data-d=mat]{--rn:10px;--rc:9px;--rch:999px;--rb:13px;--rt:7px;--bw:1px;--hb:32px;--pad:12px 12px 12px 12px}
+[data-d=round]{--r:18px;--rn:calc(var(--r)*.7);--rc:calc(var(--r)*.7);--rch:999px;--rb:var(--r);--rt:50%;--bw:0px;--hb:36px;--pad:12px 12px 12px 12px}
+[data-d=mat] aside,[data-d=round] aside{position:absolute;top:64px;bottom:12px;left:12px;width:240px;background:var(--raised);border-radius:var(--rb);border:1px solid var(--line);padding:0 10px 8px;display:flex;flex-direction:column}
+[data-d=mat] main,[data-d=round] main{inset:52px 0 0 252px}
+[data-d=round] .nav .g{background:var(--c);color:#1c1c1f;border-radius:8px;width:26px;height:26px}
+[data-d=round] .nav a{height:36px}
+[data-d=round] button.b.pri,[data-d=round] .chip.on,[data-d=round] .sw.on{background:#84c2ff;color:#043b73}
+[data-d=round] button.b{border-radius:999px}
+</style></head><body>
+<div class="top">
+ <div class="seg" id="design"><button data-v="std" class="on">1 · Socle standard</button><button data-v="mat">2 · Flat Mat</button><button data-v="round">3 · Flat Round</button></div>
+ <div class="seg" id="theme"><button data-v="" class="on">Sombre</button><button data-v="light">Sable</button></div>
+ <div id="rtool">Arrondis <input id="r" type="range" min="8" max="28" value="18">
+  <div class="seg" id="pre"><button data-v="12">Discret</button><button data-v="18" class="on">Rond</button><button data-v="26">Très rond</button></div></div>
+</div>
+<div id="fit"><div class="win" data-d="std">
+ <div class="band"><div class="lights"><i></i><i></i><i></i></div><div class="brand"><b>m</b>ZSH</div></div>
+ <aside>
+  <nav class="nav">
+   <h4>Terminal</h4>
+   <a class="on"><span class="g" style="--c:#84c2ff">❯</span>Invite</a>
+   <a><span class="g" style="--c:#98e8ac">+</span>Extensions<small>3</small></a>
+   <a><span class="g" style="--c:#ffcf84">=</span>Alias<small>2</small></a>
+   <a><span class="g" style="--c:#dfacf8">/</span>Chemins et variables<small>11</small></a>
+   <a><span class="g" style="--c:#98d8e3">Aa</span>Apparence iTerm</a>
+   <h4>Sécurité</h4>
+   <a><span class="g" style="--c:#aeaef2">↺</span>Sauvegardes<small>1</small></a>
+   <a><span class="g" style="--c:#ffa29c">⚙</span>Réglages</a>
+  </nav>
+  <div class="state">Moteur mZSH actif<br>Ouverture d'un onglet : 0,09 s</div>
+ </aside>
+ <main>
+  <div class="head"><h1>Invite<small>Composez la ligne affichée avant vos commandes.</small></h1>
+   <button class="b">Annuler</button><button class="b pri">Appliquer au Terminal</button></div>
+  <div class="term" id="term"></div>
+  <div class="styles">Style
+   <button class="chip on" data-s="pills">Pastilles</button><button class="chip" data-s="power">Powerline</button><button class="chip" data-s="plain">Sobre</button>
+   <span style="margin-left:auto">Sur deux lignes</span><span class="sw on" id="two"></span></div>
+  <div class="cols">
+   <div class="box"><h3>Blocs<small>Glissez pour changer l'ordre</small></h3><div id="blocks"></div></div>
+   <div class="box"><h3 id="itit"></h3>
+    <div class="f">Couleur<div class="sws" id="sws"></div></div>
+    <div class="f">Chemin<div class="mini"><span>Complet</span><span class="on">Raccourci</span><span>Dossier seul</span></div></div>
+    <div class="f">Pictogramme<span class="sw on"></span></div>
+    <div class="f">Texte en gras<span class="sw"></span></div>
+    <div class="f">Position<div class="mini"><span class="on">À gauche</span><span>À droite</span></div></div>
+    <div class="f">Afficher<div class="mini"><span class="on">Toujours</span><span>Selon le contexte</span></div></div>
+   </div>
+  </div>
+  <div class="foot"><span>Votre .zshrc actuel est sauvegardé avant toute modification.</span><span>iTerm2 détecté</span></div>
+ </main>
+</div></div>
+<script>
+const $=s=>document.querySelector(s), win=$('.win');
+const C=['#84c2ff','#98e8ac','#ffcf84','#ffa29c','#dfacf8','#98d8e3','#aeaef2'];
+const B=[
+ {n:'Dossier',i:'/',t:'~/DEV/mZSH',c:0,on:1},
+ {n:'Git',i:'⎇',t:'main ±2',c:1,on:1},
+ {n:'Python',i:'Py',t:'.venv',c:2,on:1},
+ {n:'Durée',i:'s',t:'3,2 s',c:4,on:0},
+ {n:'Erreur',i:'!',t:'✘ 1',c:3,on:0},
+ {n:'Heure',i:'h',t:'14:32',c:5,on:1},
+ {n:'Machine',i:'@',t:'stephan@mac',c:6,on:0}];
+let sel=0, style='pills';
+function prompt(){
+ const on=B.filter(b=>b.on);
+ return on.map((b,k)=>{
+  if(style==='plain') return `<span class="pr" style="color:${C[b.c]}">${b.t}</span>`;
+  if(style==='pills') return `<span class="pr" style="margin-right:6px"><span class="seg-p" style="background:${C[b.c]};color:#1c1c1f;border-radius:10px">${b.t}</span></span>`;
+  const next=on[k+1];
+  return `<span class="seg-p" style="background:${C[b.c]};color:#1c1c1f">${b.t}</span><span style="width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:9px solid ${C[b.c]};background:${next?C[next.c]:'transparent'}"></span>`;
+ }).join('')+(style==='power'?'<span style="width:8px"></span>':'');
+}
+function draw(){
+ const two=$('#two').classList.contains('on'), p=prompt();
+ const line=cmd=>two?`<div class="l">${p}</div><div class="l"><span style="color:#98e8ac;margin-right:8px">❯</span>${cmd}</div>`
+   :`<div class="l">${p}<span style="color:#98e8ac;margin-right:8px">❯</span>${cmd}</div>`;
+ $('#term').innerHTML=line('git status -s')+'<div class="l out">&nbsp;M README.md &nbsp;&nbsp;?? Sources/Prompt.swift</div>'+line('<span class="cur"></span>');
+ $('#blocks').innerHTML=B.map((b,k)=>`<div class="blk ${k===sel?'on':''}" data-k="${k}"><span class="grip">⋮⋮</span><span class="tile" style="background:${C[b.c]}">${b.i}</span><span class="n">${b.n}</span><span class="ex">${b.t}</span><span class="sw ${b.on?'on':''}" data-sw></span></div>`).join('');
+ $('#itit').textContent='Bloc « '+B[sel].n+' »';
+ $('#sws').innerHTML=C.map((c,k)=>`<i style="background:${c}" class="${k===B[sel].c?'on':''}" data-c="${k}"></i>`).join('');
+}
+function seg(id,fn){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v)}}
+seg('#design',v=>{win.dataset.d=v;$('#rtool').style.display=v==='round'?'flex':'none'});
+seg('#theme',v=>win.classList.toggle('light',v==='light'));
+const rad=v=>{win.style.setProperty('--r',v+'px');$('#r').value=v};
+seg('#pre',rad);$('#r').oninput=e=>rad(e.target.value);
+document.addEventListener('click',e=>{
+ const k=e.target.closest('.blk'), s=e.target.closest('[data-s]'), c=e.target.dataset.c;
+ if(k){if('sw'in e.target.dataset)B[k.dataset.k].on^=1;else sel=+k.dataset.k;draw()}
+ if(s){style=s.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===s));draw()}
+ if(c){B[sel].c=+c;draw()}
+ if(e.target.id==='two'){e.target.classList.toggle('on');draw()}
+});
+function fit(){const z=Math.min(1,(innerWidth-36)/1160);$('#fit').style.zoom=z}
+addEventListener('resize',fit);
+const q=new URLSearchParams(location.search);
+for(const [k,id] of [['d','#design'],['t','#theme']]) if(q.get(k)) document.querySelector(`${id} [data-v="${q.get(k)}"]`).click();
+draw();fit();
+</script></body></html>

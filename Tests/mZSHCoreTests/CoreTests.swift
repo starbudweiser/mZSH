@@ -1,0 +1,130 @@
+import XCTest
+@testable import mZSHCore
+
+final class CoreTests: XCTestCase {
+    var home: URL!
+    var store: Store!
+
+    static let zshrc = """
+    # commentaire
+    if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+      source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+    fi
+    export ZSH="$HOME/.oh-my-zsh"
+    ZSH_THEME="powerlevel10k/powerlevel10k"
+    plugins=(git)
+    source $ZSH/oh-my-zsh.sh
+    [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+    alias python=python3
+    export PATH="/opt/homebrew/bin:$PATH"
+    export PATH=/Users/x/.opencode/bin:$PATH
+    export LDFLAGS="-L/opt/lib"
+    export PKG_CONFIG_PATH="/opt/pc"
+    export GEMINI_API_KEY="abc"
+    if [[ -n $X ]]; then
+      alias inside=1
+    fi
+    test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
+    """
+
+    override func setUpWithError() throws {
+        home = FileManager.default.temporaryDirectory.appendingPathComponent("mzsh-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        store = Store(paths: Paths(home: home), keychain: "mZSH Tests")
+    }
+    override func tearDown() { try? FileManager.default.removeItem(at: home) }
+
+    func testImport() {
+        let r = Importer.parse(Self.zshrc)
+        XCTAssertEqual(r.config.theme, "powerlevel10k")
+        XCTAssertEqual(r.config.plugins, ["git"])
+        XCTAssertEqual(r.config.aliases.map(\.name), ["python"])
+        XCTAssertEqual(r.config.paths.map(\.value), ["/Users/x/.opencode/bin", "/opt/homebrew/bin"])
+        XCTAssertEqual(r.config.variables.map(\.name), ["LDFLAGS", "PKG_CONFIG_PATH"])
+        XCTAssertEqual(r.secrets, ["GEMINI_API_KEY": "abc"])
+        XCTAssertEqual(r.kept.count, 4)
+        XCTAssertTrue(r.kept.contains("  alias inside=1"))
+    }
+
+    func testInstallApplyRestoreReset() throws {
+        try store.paths.zshrc.write(Self.zshrc)
+        var found = store.scan()
+        found.secrets = [:]; found.config.secrets = []   // le Trousseau n'est pas touché par les tests
+        try store.install(found, moveSecrets: true)
+        XCTAssertTrue(store.installed)
+        XCTAssertTrue(store.paths.zshrc.text!.hasPrefix(Importer.begin))
+        var c = store.load()!
+        c.theme = "mzsh"
+        c.aliases.append(Entry("salut", "echo l'ami"))
+        try store.apply(c)
+        XCTAssertTrue(store.paths.iTermProfile.exists)
+
+        // Le shell généré démarre sans erreur et connaît les réglages.
+        let script = "source '\(store.paths.initFile.path)'; _mzsh_precmd; alias salut; print -r -- $PROMPT; print $PATH"
+        let out = try mZSHCore.run("/bin/zsh", ["-f", "-c", script])
+        XCTAssertTrue(out.contains("echo l"), out)
+        XCTAssertTrue(out.contains("❯"), out)
+        XCTAssertTrue(out.contains("/Users/x/.opencode/bin:/opt/homebrew/bin"), out)
+
+        let origin = store.backups().first { $0.label == "origin" }!
+        try store.restore(origin)
+        XCTAssertEqual(store.paths.zshrc.text, Self.zshrc)
+
+        try store.apply(c)
+        try store.reset(keepPaths: false, removeOhMyZsh: false)
+        XCTAssertEqual(store.paths.zshrc.text, "# Terminal d'origine, remis par mZSH.\n")
+        XCTAssertFalse(store.paths.dir.exists)
+        XCTAssertFalse(store.paths.iTermProfile.exists)
+    }
+
+    func testHostileNamesAreDropped() throws {
+        var c = Config()
+        c.plugins = ["git", "$(rm -rf /)"]
+        c.aliases = [Entry("a;b", "x")]
+        c.variables = [Entry("A B", "x")]
+        c.theme = "x';boom"
+        let s = Generator.initScript(c, paths: store.paths, themeFile: store.paths.mzshTheme, keychain: "t")
+        XCTAssertFalse(s.contains("rm -rf"))
+        XCTAssertFalse(s.contains("a;b"))
+        XCTAssertFalse(s.contains("boom"))
+        try mZSHCore.run("/bin/zsh", ["-f", "-n"], input: s)
+    }
+
+    func testConfigToleratesMissingKeys() throws {
+        let c = try Config.decode(Data(#"{"theme":"ys","look":{"size":15}}"#.utf8))
+        XCTAssertEqual(c.theme, "ys")
+        XCTAssertEqual(c.look.size, 15)
+        XCTAssertEqual(c.look.font, "MesloLGS NF")
+    }
+}
+
+extension CoreTests {
+    func testPreviewShellStarts() throws {
+        var c = Config()
+        c.plugins = []
+        c.secrets = ["API_KEY"]
+        let dir = home.appendingPathComponent("apercu")
+        let p = try ShellPreview.prepare(c, paths: store.paths, dir: dir)
+        XCTAssertFalse(dir.appendingPathComponent("init.zsh").text!.contains("API_KEY"))
+        let env = p.env + ["PWD=\(p.cwd.path)"]
+        let out = try mZSHCore.run("/usr/bin/env", ["-i"] + env + ["/bin/zsh", "-d", "-i", "-c", "cd '\(p.cwd.path)'; _mzsh_precmd; print -r -- $PROMPT"])
+        XCTAssertTrue(out.contains("main ±2"), out)
+    }
+}
+
+extension CoreTests {
+    func testANSIRuns() {
+        let lines = ShellPreview.runs("\u{1b}[1m\u{1b}[32mok\u{1b}[0m \u{1b}[48;5;196mrouge\u{1b}[49m\n\n$ ", ansi: ColorScheme.builtIn[0].ansi)
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines[0][0], mZSHCore.Run(text: "ok", fg: "#8fe0a3", bg: nil, bold: true))
+        XCTAssertEqual(lines[0].last?.bg, "#ff0000")
+    }
+
+    func testSampleIsRealPrompt() throws {
+        var c = Config()
+        c.plugins = []
+        c.prompt.style = .plain
+        let raw = try ShellPreview.sample(c, paths: store.paths, dir: home.appendingPathComponent("v"))
+        XCTAssertTrue(ShellPreview.runs(raw, ansi: c.look.scheme.ansi).flatMap { $0 }.map(\.text).joined().contains("main ±2"), raw)
+    }
+}
