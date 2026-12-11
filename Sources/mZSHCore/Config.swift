@@ -60,6 +60,7 @@ public struct Config: Codable, Equatable {
     public var histStamps = ""
     public var look = TerminalLook()
     public var favorites: [String] = []
+    public var p10k = P10kConfig()
     public init() {}
 
     /// Lecture tolérante : une clé absente (ancienne version) prend sa valeur par défaut.

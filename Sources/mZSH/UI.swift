@@ -142,14 +142,17 @@ struct Row<Control: View>: View {
     var help = ""
     var mono = false
     var selected = false
+    /// Le réglage passe sous son libellé quand il est trop large pour la même ligne.
+    var stacked = false
     @ViewBuilder let control: () -> Control
     var body: some View {
-        HStack(spacing: 10) {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
             VStack(alignment: .leading, spacing: 1) {
                 Text(branded: label).tx(mono ? 12 : 13, mono: mono).foregroundStyle(Socle.C.textStrong)
                 if !help.isEmpty { Muted(help).lineLimit(2) }
             }
-            Spacer(minLength: 8)
+            if !stacked { Spacer(minLength: 8) }
             control()
         }
         .padding(.horizontal, 4).padding(.vertical, 5)

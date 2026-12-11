@@ -128,3 +128,42 @@ extension CoreTests {
         XCTAssertTrue(ShellPreview.runs(raw, ansi: c.look.scheme.ansi).flatMap { $0 }.map(\.text).joined().contains("main ±2"), raw)
     }
 }
+
+extension CoreTests {
+    func testP10kParseAndOverride() throws {
+        let file = home.appendingPathComponent(".p10k.zsh")
+        try file.write("""
+        () {
+          typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
+            os_icon                 # os identifier
+            dir                     # current directory
+            # vcs                   # git status
+            newline                 # \\n
+          )
+          typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(
+            status                  # exit code
+            # time                  # current time
+          )
+        }
+        """)
+        let f = try XCTUnwrap(P10k.read(file))
+        XCTAssertEqual(f.left, ["os_icon", "dir", "newline"])
+        XCTAssertEqual(f.right, ["status"])
+        XCTAssertEqual(f.available.map(\.name), ["os_icon", "dir", "vcs", "newline", "status", "time"])
+        XCTAssertEqual(f.available[2].summary, "git status")
+
+        var c = Config()
+        c.theme = "powerlevel10k"
+        c.p10k.managed = true
+        c.p10k.left = ["dir", "vcs", "$(boom)"]
+        c.p10k.separator = .round
+        c.p10k.foreground = ["dir": 4, "vcs": 2]
+        let s = Generator.initScript(c, paths: store.paths, themeFile: store.paths.mzshTheme, keychain: "t")
+        XCTAssertTrue(s.contains("LEFT_PROMPT_ELEMENTS=(dir vcs)"))
+        XCTAssertFalse(s.contains("boom"))
+        XCTAssertTrue(s.contains("POWERLEVEL9K_VCS_CLEAN_FOREGROUND=2"))
+        try mZSHCore.run("/bin/zsh", ["-f", "-n"], input: s)
+        c.p10k.managed = false
+        XCTAssertFalse(Generator.initScript(c, paths: store.paths, themeFile: store.paths.mzshTheme, keychain: "t").contains("LEFT_PROMPT_ELEMENTS"))
+    }
+}

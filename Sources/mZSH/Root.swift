@@ -62,6 +62,7 @@ struct RootView: View {
     private var compact: Bool {
         let d = model.draft
         let fits = switch model.page {
+        case .prompt: d.theme != "powerlevel10k" || d.p10k.left.count + d.p10k.right.count <= 9
         case .alias: d.aliases.count <= 7
         case .paths: d.paths.count <= 7 && d.variables.count + d.secrets.count <= 6
         default: true

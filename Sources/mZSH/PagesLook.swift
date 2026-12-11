@@ -122,7 +122,9 @@ struct PromptPage: View {
     @State private var selected = Block.Kind.dir
 
     var body: some View {
-        if model.draft.theme != "mzsh" {
+        if model.draft.theme == "powerlevel10k" {
+            P10kEditor(model: model)
+        } else if model.draft.theme != "mzsh" {
             VStack(spacing: 12) {
                 Text(String(format: T("Le thème « %@ » dessine sa propre invite."), model.draft.theme)).tx(14, .semibold)
                 Muted(T("Ses couleurs viennent du jeu de couleurs du terminal. Pour composer bloc par bloc, passez au thème mZSH."), size: 13)

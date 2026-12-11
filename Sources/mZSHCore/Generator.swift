@@ -98,7 +98,10 @@ public enum Generator {
         if theme == "mzsh" { l.append("ZSH_THEME_FILE=\(quote(themeFile.path))") }
         l.append("plugins=(\(c.plugins.filter(moduleName).joined(separator: " ")))")
         l.append("source \(quote(paths.engine.path))")
-        if p10k { l.append("[[ -f \(quote(paths.p10k.path)) ]] && source \(quote(paths.p10k.path))") }
+        if p10k {
+            l.append("[[ -f \(quote(paths.p10k.path)) ]] && source \(quote(paths.p10k.path))")
+            l += P10k.override(c.p10k)
+        }
         // Après le moteur : vos alias priment sur ceux des extensions.
         l += c.aliases.filter { $0.on && aliasName($0.name) }.map { "alias \($0.name)=\(quote($0.value))" }
         return l.joined(separator: "\n") + "\n"
