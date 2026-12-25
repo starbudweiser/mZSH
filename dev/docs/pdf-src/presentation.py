@@ -53,13 +53,13 @@ d.opener("3", ("Vos fichiers", "Your files"),
 
 d.add(title(("Vos fichiers", "Your files"), ("Ce qui change sur le Mac", "What changes on your Mac")) +
       table((["Emplacement", "Contenu"], ["Location", "Content"]),
-            [(["<code>~/.zshrc</code>", "un bloc mZSH, puis les lignes qu'il ne sait pas reprendre"], ["<code>~/.zshrc</code>", "an mZSH block, then the lines it cannot import"]),
+            [(["<code>~/.zshrc</code>", "un bloc mZSH, parmi vos autres lignes"], ["<code>~/.zshrc</code>", "an mZSH block, among your other lines"]),
              (["<code>~/.config/mzsh</code>", "réglages, fichiers générés, catalogue, vos ajouts"], ["<code>~/.config/mzsh</code>", "settings, generated files, catalog, your additions"]),
              (["Profil iTerm <code>mZSH</code>", "un profil dynamique à part, les vôtres ne bougent pas"], ["<code>mZSH</code> iTerm profile", "a separate dynamic profile, yours stay as they are"]),
              (["Trousseau", "les valeurs des clés d'API que vous choisissez d'y placer"], ["Keychain", "values of the API keys you choose to move there"]),
              (["<code>~/Library/Application Support/mZSH</code>", "les sauvegardes"], ["<code>~/Library/Application Support/mZSH</code>", "the backups"])]) +
-      note(("En reprenant .zshrc, mZSH ne conserve ni les commentaires ni les lignes vides situés hors des blocs. Le fichier d'origine reste dans les sauvegardes.",
-            "When mZSH rewrites .zshrc, comments and blank lines outside blocks are not carried over. The original file stays in the backups.")),
+      note(("Commentaires, lignes vides et ordre d'exécution sont conservés. Le fichier d'origine reste aussi dans les sauvegardes.",
+            "Comments, blank lines and execution order are preserved. The original file also stays in the backups.")),
       ("Vos fichiers", "Your files"))
 
 d.opener("4", ("En bref", "At a glance"),

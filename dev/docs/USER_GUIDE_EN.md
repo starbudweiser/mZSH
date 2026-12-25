@@ -12,7 +12,8 @@ On first launch, the "Switch to mZSH" window lists what was found: theme, plugin
 
 - Plain-text API keys move to the Keychain unless you turn the option off.
 - If Oh My Zsh is installed, its catalog and your own themes, plugins and scripts are copied. The original folder stays. Otherwise the catalog is downloaded from GitHub.
-- `.zshrc` is rewritten: the mZSH block, then the lines the app cannot import. Comments and blank lines outside blocks are not carried over; the original stays in the backups.
+- In `.zshrc`, imported settings are replaced by the mZSH block. Comments, blank lines and other lines stay in order. An `export` or PATH line separated from the block by a kept command stays where it is, so execution order does not change.
+- A key you leave in plain text stays on its line.
 
 ## The window and the preview
 
@@ -56,9 +57,9 @@ Six color schemes or an `.itermcolors` file, font, size, cursor, opacity. mZSH w
 
 A copy is made before every apply, restore or uninstall, and on demand. The copy made before mZSH is always kept, along with the last 30 others. "Restore" brings back `.zshrc`, `.p10k.zsh` and your settings.
 
-"Import" brings in the aliases, paths, variables and keys an installer added to `.zshrc`. Keys then move to the Keychain, including any you had left in plain text.
+"Import" brings in the aliases, paths, variables and keys an installer added to `.zshrc`, without touching comments or the order of other lines. New keys move to the Keychain; those you chose to leave in plain text stay put.
 
-"Uninstall…" makes a backup, replaces `.zshrc` with a minimal file (optionally with your paths, variables and aliases), removes the iTerm profile and moves `~/.config/mzsh` to the Trash, your additions included. Other `.zshrc` lines survive only in the backup. Oh My Zsh and `.p10k.zsh` are removed only if you ask. Keys stay in the Keychain.
+"Uninstall…" makes a backup, removes the iTerm profile and moves `~/.config/mzsh` to the Trash, your additions included. With "Keep my paths, variables and aliases", only the mZSH block in `.zshrc` is replaced by those settings and the rest of the file stays. Without it, `.zshrc` is emptied. Oh My Zsh and `.p10k.zsh` are removed only if you ask. Keys stay in the Keychain.
 
 If `.zshrc` is not UTF-8, mZSH shows a message and leaves it untouched.
 

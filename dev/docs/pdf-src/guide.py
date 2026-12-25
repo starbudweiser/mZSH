@@ -108,14 +108,14 @@ d.add(title(("Sauvegardes", "Backups"), ("Sauvegardes et reprise", "Backups and 
       bullets([("Une copie avant chaque application, restauration ou désinstallation, et à la demande.", "A copy before every apply, restore or uninstall, and on demand."),
                ("La copie d'avant mZSH est toujours gardée, avec les 30 dernières autres.", "The copy made before mZSH is always kept, along with the last 30 others."),
                ("« Restaurer » remet <code>.zshrc</code>, <code>.p10k.zsh</code> et vos réglages.", "“Restore” brings back <code>.zshrc</code>, <code>.p10k.zsh</code> and your settings."),
-               ("« Reprendre » importe les alias, chemins, variables et clés ajoutés à <code>.zshrc</code>. Les clés vont alors dans le Trousseau, y compris celles que vous aviez laissées en clair.",
-                "“Import” brings in aliases, paths, variables and keys added to <code>.zshrc</code>. Keys then move to the Keychain, including any you had left in plain text.")]),
+               ("« Reprendre » importe les alias, chemins, variables et clés ajoutés à <code>.zshrc</code>. Les clés laissées en clair à votre demande ne bougent pas.",
+                "“Import” brings in aliases, paths, variables and keys added to <code>.zshrc</code>. Keys you chose to leave in plain text stay put.")]),
       ("Sauvegardes", "Backups"))
 
 d.add(title(("Sauvegardes", "Backups"), ("Tout désinstaller", "Uninstall everything")) +
       steps([("Une sauvegarde est faite.", "A backup is made."),
-             ("<code>.zshrc</code> est remplacé par un fichier minimal. En option, vos chemins, variables et alias y sont réécrits. Les autres lignes ne subsistent que dans la sauvegarde.",
-              "<code>.zshrc</code> is replaced by a minimal file. Optionally your paths, variables and aliases are written into it. Other lines survive only in the backup."),
+             ("Avec « Garder mes chemins, variables et alias », seul le bloc mZSH de <code>.zshrc</code> est remplacé par ces réglages. Sans cette option, le fichier est vidé.",
+              "With “Keep my paths, variables and aliases”, only the mZSH block in <code>.zshrc</code> is replaced by those settings. Without it, the file is emptied."),
              ("Le profil iTerm mZSH est retiré et <code>~/.config/mzsh</code> va à la Corbeille, vos ajouts compris.",
               "The mZSH iTerm profile is removed and <code>~/.config/mzsh</code> goes to the Trash, your additions included."),
              ("Si vous le demandez, Oh My Zsh et <code>.p10k.zsh</code> y vont aussi.", "If you ask, Oh My Zsh and <code>.p10k.zsh</code> go there too.")]) +

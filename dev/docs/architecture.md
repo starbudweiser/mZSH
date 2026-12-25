@@ -18,7 +18,7 @@ Appli macOS (SwiftUI, Swift Package) qui règle zsh et iTerm. Design : Socle sta
 ## Fichiers sur le Mac
 - `~/.config/mzsh/config.json` : réglages.
 - `~/.config/mzsh/init.zsh` et `prompt.zsh` : générés, jamais édités à la main.
-- `~/.zshrc` : un bloc `# >>> mZSH >>>` qui charge `init.zsh`. « Appliquer » ne touche pas au reste du fichier. L'installation et la reprise des lignes ajoutées par des installateurs le réécrivent : bloc mZSH, puis lignes non reprises (commentaires et lignes vides hors blocs écartés ; copie dans les sauvegardes).
+- `~/.zshrc` : un bloc `# >>> mZSH >>>` qui charge `init.zsh`. Le reste du fichier garde ses commentaires et son ordre : seules les lignes reprises sont retirées, et un `export` ou un PATH séparé du bloc par une commande gardée reste en place.
 - `~/Library/Application Support/iTerm2/DynamicProfiles/mZSH.json` : le profil iTerm.
 - `~/Library/Application Support/mZSH/Sauvegardes/`.
 

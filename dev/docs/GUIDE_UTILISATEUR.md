@@ -12,7 +12,8 @@ Au premier lancement, la fenêtre « Passer à mZSH » liste ce qui a été trou
 
 - Les clés d'API en clair vont dans le Trousseau, sauf si vous désactivez l'option.
 - Si Oh My Zsh est installé, son catalogue et vos thèmes, extensions et scripts personnels sont copiés. Le dossier d'origine reste en place. Sinon le catalogue est téléchargé depuis GitHub.
-- `.zshrc` est réécrit : le bloc mZSH, puis les lignes que l'appli ne sait pas reprendre. Les commentaires et lignes vides situés hors des blocs disparaissent ; l'original reste dans les sauvegardes.
+- Dans `.zshrc`, les réglages repris sont remplacés par le bloc mZSH. Commentaires, lignes vides et autres lignes restent dans leur ordre. Un `export` ou un PATH séparé du bloc par une commande gardée reste à sa place, pour ne pas changer l'ordre d'exécution.
+- Une clé laissée en clair reste sur sa ligne.
 
 ## La fenêtre et l'aperçu
 
@@ -56,9 +57,9 @@ Six jeux de couleurs ou un fichier `.itermcolors`, police, taille, curseur, opac
 
 Une copie est faite avant chaque application, restauration ou désinstallation, et à la demande. La copie d'avant mZSH est toujours gardée, avec les 30 dernières autres. « Restaurer » remet `.zshrc`, `.p10k.zsh` et vos réglages.
 
-« Reprendre » importe les alias, chemins, variables et clés qu'un installateur a ajoutés à `.zshrc`. Les clés vont alors dans le Trousseau, y compris celles que vous aviez laissées en clair.
+« Reprendre » importe les alias, chemins, variables et clés qu'un installateur a ajoutés à `.zshrc`, sans toucher aux commentaires ni à l'ordre des autres lignes. Les nouvelles clés vont dans le Trousseau ; celles que vous avez choisi de laisser en clair ne bougent pas.
 
-« Désinstaller… » fait une sauvegarde, remplace `.zshrc` par un fichier minimal (avec, au choix, vos chemins, variables et alias), retire le profil iTerm et met `~/.config/mzsh` à la Corbeille, vos ajouts compris. Les autres lignes de `.zshrc` ne subsistent que dans la sauvegarde. Oh My Zsh et `.p10k.zsh` ne sont retirés que si vous le demandez. Les clés restent dans le Trousseau.
+« Désinstaller… » fait une sauvegarde, retire le profil iTerm et met `~/.config/mzsh` à la Corbeille, vos ajouts compris. Avec « Garder mes chemins, variables et alias », seul le bloc mZSH de `.zshrc` est remplacé par ces réglages ; le reste du fichier ne change pas. Sans cette option, `.zshrc` est vidé. Oh My Zsh et `.p10k.zsh` ne sont retirés que si vous le demandez. Les clés restent dans le Trousseau.
 
 Si `.zshrc` n'est pas encodé en UTF-8, mZSH affiche un message et ne le réécrit pas.
 
