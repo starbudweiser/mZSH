@@ -50,10 +50,18 @@ public struct Store {
         try save(c)
     }
 
+    /// Contenu de .zshrc avant de le réécrire. Un fichier présent mais illisible (autre encodage) n'est jamais remplacé.
+    private func zshrcText() throws -> String {
+        guard paths.zshrc.exists else { return "" }
+        guard let text = paths.zshrc.text else { throw RunError(".zshrc illisible (encodage autre qu'UTF-8) : mZSH ne le modifie pas.") }
+        return text
+    }
+
     public func apply(_ c: Config, detail: String = "") throws {
+        let zshrc = try zshrcText()
         _ = try backup("apply", detail: detail)
         try write(c)
-        try paths.zshrc.write(Importer.ensureBlock(paths.zshrc.text ?? ""))
+        try paths.zshrc.write(Importer.ensureBlock(zshrc))
         try ITerm.apply(c.look, paths: paths)
     }
 
@@ -61,6 +69,7 @@ public struct Store {
 
     /// Reprend dans la configuration les alias, chemins et variables écrits dans .zshrc hors du bloc mZSH.
     public func adopt(_ current: Config) throws -> Config {
+        _ = try zshrcText()
         let found = scan()
         _ = try backup("apply")
         var c = current
@@ -81,6 +90,7 @@ public struct Store {
     public func scan() -> ImportResult { Importer.parse(paths.zshrc.text ?? "") }
 
     public func install(_ found: ImportResult, moveSecrets: Bool) throws {
+        _ = try zshrcText()
         _ = try backup("origin")
         var c = found.config
         var kept = found.kept
@@ -104,6 +114,16 @@ public struct Store {
         let old = paths.ohMyZsh
         guard old.exists else { return }
         if !paths.catalog.exists { try fm.copyItem(at: old, to: paths.catalog) ; try? fm.removeItem(at: paths.catalog.appendingPathComponent("custom")) }
+        // Vos scripts : custom/*.zsh et custom/lib, que le moteur charge depuis perso.
+        let custom = old.appendingPathComponent("custom")
+        let scripts = ((try? fm.contentsOfDirectory(atPath: custom.path)) ?? []).filter { $0.hasSuffix(".zsh") }
+            + ((try? fm.contentsOfDirectory(atPath: custom.appendingPathComponent("lib").path)) ?? []).filter { $0.hasSuffix(".zsh") }.map { "lib/\($0)" }
+        for name in scripts where !name.hasPrefix("example") {
+            let to = paths.perso.appendingPathComponent(name)
+            guard !to.exists else { continue }
+            try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.copyItem(at: custom.appendingPathComponent(name), to: to)
+        }
         for kind in ["themes", "plugins"] {
             let from = old.appendingPathComponent("custom/\(kind)")
             for name in (try? fm.contentsOfDirectory(atPath: from.path)) ?? [] where !name.hasPrefix("example") && !name.hasPrefix(".") {
@@ -136,7 +156,10 @@ public struct Store {
     public func backup(_ label: String, detail: String = "") throws -> Backup {
         let f = DateFormatter()
         f.dateFormat = "yyyyMMdd-HHmmss-SSS"
-        let b = Backup(id: f.string(from: Date()), label: label, date: Date(), detail: detail)
+        let stamp = f.string(from: Date())
+        var id = stamp, n = 1
+        while paths.backups.appendingPathComponent(id).exists { n += 1; id = "\(stamp)-\(n)" }
+        let b = Backup(id: id, label: label, date: Date(), detail: detail)
         let dir = paths.backups.appendingPathComponent(b.id)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         for (name, url) in saved where url.exists {
@@ -161,11 +184,16 @@ public struct Store {
     }
 
     public func restore(_ b: Backup) throws {
-        _ = try backup("restore")
+        // Lu avant la nouvelle sauvegarde : son ménage peut retirer la plus ancienne, celle qu'on restaure.
         let dir = paths.backups.appendingPathComponent(b.id)
-        for (name, url) in saved {
+        guard dir.exists else { throw RunError("Sauvegarde introuvable.") }
+        let contents = try saved.map { name, url -> (String, URL, Data?) in
             let from = dir.appendingPathComponent(name)
-            if let data = try? Data(contentsOf: from) {
+            return (name, url, from.exists ? try Data(contentsOf: from) : nil)
+        }
+        _ = try backup("restore")
+        for (name, url, data) in contents {
+            if let data {
                 try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try data.write(to: url.resolvingSymlinksInPath(), options: .atomic)
             } else if name != "p10k.zsh" {
@@ -182,10 +210,12 @@ public struct Store {
         _ = try backup("reset")
         var lines = ["# Terminal d'origine, remis par mZSH."]
         if keepPaths, let c = load() {
-            if !c.paths.isEmpty { lines.append("export PATH=\"\(c.paths.filter(\.on).map(\.value).joined(separator: ":")):$PATH\"") }
-            lines += c.variables.filter(\.on).map { "export \($0.name)=\(Generator.expandable($0.value))" }
-            lines += c.secrets.map { "export \($0)=\"$(/usr/bin/security find-generic-password -s \(Generator.quote(keychain)) -a \($0) -w 2>/dev/null)\"" }
-            lines += c.aliases.filter(\.on).map { "alias \($0.name)=\(Generator.quote($0.value))" }
+            // Une entrée vide dans le PATH désignerait le dossier courant : elle est écartée.
+            let dirs = c.paths.filter { $0.on && !$0.value.isEmpty }.map(\.value)
+            if !dirs.isEmpty { lines.append("export PATH=\"\(dirs.joined(separator: ":")):$PATH\"") }
+            lines += c.variables.filter { $0.on && Generator.identifier($0.name) }.map { "export \($0.name)=\(Generator.expandable($0.value))" }
+            lines += c.secrets.filter(Generator.identifier).map { "export \($0)=\"$(/usr/bin/security find-generic-password -s \(Generator.quote(keychain)) -a \($0) -w 2>/dev/null)\"" }
+            lines += c.aliases.filter { $0.on && Generator.aliasName($0.name) }.map { "alias \($0.name)=\(Generator.quote($0.value))" }
         }
         try paths.zshrc.write(lines.joined(separator: "\n") + "\n")
         try? fm.removeItem(at: paths.iTermProfile)

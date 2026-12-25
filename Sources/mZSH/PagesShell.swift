@@ -29,7 +29,7 @@ struct AliasPage: View {
             if let i = model.draft.aliases.firstIndex(where: { $0.id == selected }) ?? model.draft.aliases.indices.first {
                 let a = model.draft.aliases[i]
                 Card(title: String(format: T("Alias « %@ »"), a.name)) {
-                    Row(label: T("Raccourci")) { Field(prompt: "gs", text: $model.draft.aliases[i].name, mono: true).frame(width: 220) }
+                    Row(label: T("Raccourci", or: ["Shortcut", "Atajo", "Scorciatoia"])) { Field(prompt: "gs", text: $model.draft.aliases[i].name, mono: true).frame(width: 220) }
                     Row(label: T("Commande")) { Field(prompt: "git status", text: $model.draft.aliases[i].value, mono: true).frame(width: 220) }
                     Row(label: T("Actif")) { Switch(on: $model.draft.aliases[i].on, label: T("Actif")) }
                     if a.name.contains(" ") { Text(T("Un raccourci ne contient pas d'espace : il sera ignoré.")).tx(12).foregroundStyle(Socle.C.warning).padding(.top, 6) }
@@ -308,7 +308,7 @@ struct SheetView: View {
 
     private func buttons(_ ok: String, enabled: Bool = true, _ action: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
-            Btn(sheet.id == "install" ? T("Plus tard") : T("Annuler")) { model.sheet = nil }.keyboardShortcut(.cancelAction)
+            Btn(sheet.id == "install" ? T("Plus tard") : T("Annuler", or: ["Cancel", "Cancelar", "Annulla"])) { model.sheet = nil }.keyboardShortcut(.cancelAction)
             Btn(ok, primary: true, action: action).disabled(!enabled)
         }
         .frame(maxWidth: .infinity)

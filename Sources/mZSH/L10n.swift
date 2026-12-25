@@ -260,8 +260,16 @@ enum L {
         "Ce thème ne peut pas être copié.": ["This theme cannot be copied.", "Este tema no se puede copiar.", "Questo tema non si può copiare."],
         "Un thème porte déjà ce nom.": ["A theme already has this name.", "Ya hay un tema con ese nombre.", "Esiste già un tema con questo nome."],
         "Fichier illisible.": ["Unreadable file.", "Archivo ilegible.", "File illeggibile."],
+        "Sauvegarde introuvable.": ["Backup not found.", "Copia no encontrada.", "Copia non trovata."],
+        ".zshrc illisible (encodage autre qu'UTF-8) : mZSH ne le modifie pas.": [".zshrc cannot be read (not UTF-8): mZSH leaves it untouched.", ".zshrc ilegible (no es UTF-8): mZSH no lo modifica.", ".zshrc illeggibile (non è UTF-8): mZSH non lo modifica."],
         "Fichier de couleurs illisible.": ["Unreadable color file.", "Archivo de colores ilegible.", "File dei colori illeggibile."],
     ]
+}
+
+/// Même mot en français, sens différent dans les autres langues.
+func T(_ fr: String, or other: [String]) -> String {
+    guard let i = ["en", "es", "it"].firstIndex(of: L.lang) else { return fr }
+    return other[i]
 }
 
 func T(_ fr: String) -> String {

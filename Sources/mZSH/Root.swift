@@ -220,7 +220,7 @@ struct PreviewPane: View {
                     ForEach(ShellPreview.Scene.allCases, id: \.self) { s in Button(label(s)) { model.scene = s } }
                 }
                 .menuStyle(.borderlessButton).fixedSize()
-                Btn(tall ? T("Réduire") : T("Agrandir")) { tall.toggle() }
+                Btn(tall ? T("Réduire") : T("Agrandir", or: ["Enlarge", "Ampliar", "Ingrandisci"])) { tall.toggle() }
                 Btn(T("Détacher")) { model.detach() }
                 Btn(T("Essayer dans iTerm")) { model.tryInITerm() }
             }

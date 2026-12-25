@@ -195,6 +195,8 @@ final class AppModel: ObservableObject {
         attempt { try store.restore(b) }
         installed = store.installed
         applied = store.load() ?? store.scan().config
+        if applied.theme.hasSuffix("powerlevel10k") { applied.theme = "powerlevel10k" }
+        if applied.theme.isEmpty { applied.theme = "mzsh" }
         draft = applied
     }
 

@@ -26,10 +26,12 @@ public enum Importer {
     }
 
     /// Valeur sans ses guillemets ; `nil` si la ligne est trop complexe pour être reprise sans la dénaturer.
-    private static func unquote(_ raw: String) -> String? {
+    /// `literal` : la valeur sera réécrite entre guillemets doubles ; on écarte celles qui changeraient de sens.
+    private static func unquote(_ raw: String, literal: Bool = false) -> String? {
         let s = raw.trimmingCharacters(in: .whitespaces)
         if s.count >= 2, let q = s.first, q == "\"" || q == "'", s.last == q {
             let inner = String(s.dropFirst().dropLast())
+            if literal && (inner.contains("\\") || (q == "'" && inner.contains("$"))) { return nil }
             return inner.contains(q) || inner.contains("$(") || inner.contains("`") ? nil : inner
         }
         return s.rangeOfCharacter(from: CharacterSet(charactersIn: " \"';&|`()#")) == nil ? s : nil
@@ -54,7 +56,11 @@ public enum Importer {
                 if t.contains(")") { pluginsOpen = nil; r.config.plugins = words(acc) } else { pluginsOpen = acc }
                 continue
             }
-            if t.isEmpty || t.hasPrefix("#") { continue }
+            // Dans un bloc (fonction, condition), les commentaires et lignes vides restent à leur place.
+            if t.isEmpty || t.hasPrefix("#") {
+                if depth > 0 { r.kept.append(line) }
+                continue
+            }
 
             // L'intérieur d'une condition, d'une boucle ou d'une fonction reste tel quel.
             let opens = t.range(of: #"^(if|for|while|case|function)\b|\{$"#, options: .regularExpression) != nil
@@ -80,7 +86,7 @@ public enum Importer {
                 r.config.aliases.append(Entry(g[0], v))
             } else if let g = groups(t, #"^export PATH=(.*)$"#), let v = unquote(g[0]), v.hasSuffix(":$PATH") {
                 prepends.append(contentsOf: v.dropLast(6).split(separator: ":").map(String.init).reversed())
-            } else if let g = groups(t, #"^export ([A-Za-z_][A-Za-z0-9_]*)=(.*)$"#), g[0] != "PATH", let v = unquote(g[1]) {
+            } else if let g = groups(t, #"^export ([A-Za-z_][A-Za-z0-9_]*)=(.*)$"#), g[0] != "PATH", let v = unquote(g[1], literal: true) {
                 if isSecret(g[0]) && !v.contains("$") {
                     r.secrets[g[0]] = v
                     if !r.config.secrets.contains(g[0]) { r.config.secrets.append(g[0]) }

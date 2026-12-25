@@ -167,3 +167,58 @@ extension CoreTests {
         XCTAssertFalse(Generator.initScript(c, paths: store.paths, themeFile: store.paths.mzshTheme, keychain: "t").contains("LEFT_PROMPT_ELEMENTS"))
     }
 }
+
+// Cas où le .zshrc ou un réglage de l'utilisateur pouvait être perdu ou dénaturé.
+extension CoreTests {
+    func testRestoringOldestBackupKeepsIt() throws {
+        try store.paths.zshrc.write("# plus ancienne\n")
+        let oldest = try store.backup("manual")
+        try store.paths.zshrc.write("# actuelle\n")
+        for _ in 0..<29 { try store.backup("manual") }
+        try store.restore(oldest)
+        XCTAssertEqual(store.paths.zshrc.text, "# plus ancienne\n")
+    }
+
+    func testNonUTF8ZshrcIsNeverRewritten() throws {
+        let latin1 = Data("# r\u{e9}glages\nalias a=b\n".unicodeScalars.map { UInt8($0.value) })
+        try latin1.write(to: store.paths.zshrc)
+        XCTAssertThrowsError(try store.apply(Config()))
+        XCTAssertThrowsError(try store.install(store.scan(), moveSecrets: false))
+        XCTAssertThrowsError(try store.adopt(Config()))
+        XCTAssertEqual(try Data(contentsOf: store.paths.zshrc), latin1)
+    }
+
+    func testResetNeverPutsCurrentFolderInPath() throws {
+        var c = Config()
+        c.paths = [Entry("", ""), Entry("", "/opt/x", on: false)]
+        c.variables = [Entry("", "")]
+        c.aliases = [Entry("", "")]
+        try store.apply(c)
+        try store.reset(keepPaths: true, removeOhMyZsh: false)
+        XCTAssertEqual(store.paths.zshrc.text, "# Terminal d'origine, remis par mZSH.\n")
+    }
+
+    func testLiteralValuesAreNotReinterpreted() throws {
+        let lines = [#"export A='pa$$word'"#, #"export MY_TOKEN='ab$cd'"#, #"export B="x\$y""#]
+        let r = Importer.parse(lines.joined(separator: "\n"))
+        XCTAssertEqual(r.kept, lines)
+        XCTAssertTrue(r.config.variables.isEmpty)
+    }
+
+    func testBlocksKeepCommentsAndBlankLines() {
+        let block = "f() {\n  cat <<FIN\n# titre\n\nFIN\n}"
+        XCTAssertEqual(Importer.parse(block).kept.joined(separator: "\n"), block)
+    }
+
+    func testOhMyZshCustomScriptsAreAdopted() throws {
+        let custom = store.paths.ohMyZsh.appendingPathComponent("custom")
+        try custom.appendingPathComponent("mes-alias.zsh").write("alias salut=true\n")
+        try custom.appendingPathComponent("example.zsh").write("# exemple\n")
+        try custom.appendingPathComponent("lib/git.zsh").write("# le mien\n")
+        try store.paths.ohMyZsh.appendingPathComponent("lib/git.zsh").write("# d'origine\n")
+        try store.install(store.scan(), moveSecrets: false)
+        XCTAssertEqual(store.paths.perso.appendingPathComponent("mes-alias.zsh").text, "alias salut=true\n")
+        XCTAssertEqual(store.paths.perso.appendingPathComponent("lib/git.zsh").text, "# le mien\n")
+        XCTAssertFalse(store.paths.perso.appendingPathComponent("example.zsh").exists)
+    }
+}

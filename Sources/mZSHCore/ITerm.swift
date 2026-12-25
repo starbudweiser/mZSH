@@ -35,7 +35,7 @@ public struct ColorScheme: Codable, Equatable {
             throw RunError("Fichier de couleurs illisible.")
         }
         func hex(_ key: String) throws -> String {
-            guard let d = root[key] as? [String: Any] else { throw RunError("Couleur manquante : \(key)") }
+            guard let d = root[key] as? [String: Any] else { throw RunError("Fichier de couleurs illisible.") }
             let c = ["Red", "Green", "Blue"].map { Int((((d["\($0) Component"] as? Double) ?? 0) * 255).rounded()) }
             return String(format: "#%02x%02x%02x", c[0], c[1], c[2])
         }
