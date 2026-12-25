@@ -58,6 +58,7 @@ public enum Generator {
     static func expandable(_ s: String) -> String {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
+    static func readsPath(_ v: String) -> Bool { v.range(of: #"\$\{?PATH\b"#, options: .regularExpression) != nil }
     static func identifier(_ s: String) -> Bool { s.range(of: "^[A-Za-z_][A-Za-z0-9_]*$", options: .regularExpression) != nil }
     static func aliasName(_ s: String) -> Bool { !s.isEmpty && s.rangeOfCharacter(from: CharacterSet(charactersIn: " ='\"$`;&|<>()\\\n\t")) == nil }
     static func moduleName(_ s: String) -> Bool { s.range(of: "^[A-Za-z0-9_.+-]+$", options: .regularExpression) != nil }
@@ -83,13 +84,17 @@ public enum Generator {
               "MZSH_ADDONS=\(quote(paths.addons.path))"]
         l += c.options.filter { ShellOption(rawValue: $0) != nil }.map { "\($0)=\"true\"" }
         if !c.histStamps.isEmpty { l.append("HIST_STAMPS=\(quote(c.histStamps))") }
+        // Les variables d'abord : le PATH peut s'en servir. Celles qui lisent le PATH viennent après.
+        let variables = c.variables.filter { $0.on && identifier($0.name) }
+        func exports(_ list: [Entry]) -> [String] { list.map { "export \($0.name)=\(expandable(real($0.value)))" } }
+        l += exports(variables.filter { !readsPath($0.value) })
         let entries = c.paths.filter { $0.on && !$0.value.isEmpty }
         if !entries.isEmpty {
             l.append("typeset -U path PATH")
             l.append("path=(\(entries.map { expandable(real($0.value)) }.joined(separator: " ")) $path)")
             l.append("export PATH")
         }
-        l += c.variables.filter { $0.on && identifier($0.name) }.map { "export \($0.name)=\(expandable(real($0.value)))" }
+        l += exports(variables.filter { readsPath($0.value) })
         if !preview {
             l += c.secrets.filter(identifier).map { "export \($0)=\"$(/usr/bin/security find-generic-password -s \(quote(keychain)) -a \($0) -w 2>/dev/null)\"" }
         }

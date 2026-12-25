@@ -126,7 +126,7 @@ final class AppModel: ObservableObject {
     func cancel() { draft = applied }
 
     var foreign: Int {
-        let f = store.scan()
+        let f = store.added()
         return f.config.aliases.count + f.config.paths.count + f.config.variables.count + f.secrets.count
     }
 

@@ -42,7 +42,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(r.config.paths.map(\.value), ["/Users/x/.opencode/bin", "/opt/homebrew/bin"])
         XCTAssertEqual(r.config.variables.map(\.name), ["LDFLAGS", "PKG_CONFIG_PATH"])
         XCTAssertEqual(r.secrets, ["GEMINI_API_KEY": "abc"])
-        XCTAssertEqual(r.kept.count, 4)
+        XCTAssertEqual(r.otherLines, 4)
         XCTAssertTrue(r.kept.contains("  alias inside=1"))
     }
 
@@ -52,7 +52,7 @@ final class CoreTests: XCTestCase {
         found.secrets = [:]; found.config.secrets = []   // le Trousseau n'est pas touché par les tests
         try store.install(found, moveSecrets: true)
         XCTAssertTrue(store.installed)
-        XCTAssertTrue(store.paths.zshrc.text!.hasPrefix(Importer.begin))
+        XCTAssertTrue(store.paths.zshrc.text!.contains(Importer.block))
         var c = store.load()!
         c.theme = "mzsh"
         c.aliases.append(Entry("salut", "echo l'ami"))
@@ -220,5 +220,65 @@ extension CoreTests {
         XCTAssertEqual(store.paths.perso.appendingPathComponent("mes-alias.zsh").text, "alias salut=true\n")
         XCTAssertEqual(store.paths.perso.appendingPathComponent("lib/git.zsh").text, "# le mien\n")
         XCTAssertFalse(store.paths.perso.appendingPathComponent("example.zsh").exists)
+    }
+}
+
+// Le .zshrc garde ses commentaires, ses autres lignes et leur ordre.
+extension CoreTests {
+    static let ordered = """
+    # en tête
+
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+    # mes chemins
+    export TOOLS="$HOME/tools"
+    export PATH="$TOOLS/bin:$PATH"
+
+    export DEMO_API_KEY="abc"
+    greet() { echo; }
+    [[ -d $X ]] && source $X
+    export PATH="$HOME/late:$PATH"
+    # fin
+    """
+
+    private func lines(_ s: String) -> [String] { s.components(separatedBy: "\n") }
+
+    func testInstallKeepsCommentsAndOrder() throws {
+        try store.paths.zshrc.write(Self.ordered + "\n")
+        try store.install(store.scan(), moveSecrets: false)
+        var expected = lines(Self.ordered + "\n")
+        expected.removeAll { $0.hasPrefix("export TOOLS") || $0 == #"export PATH="$TOOLS/bin:$PATH""# }
+        expected.insert(contentsOf: lines(Importer.block), at: 4)
+        XCTAssertEqual(lines(store.paths.zshrc.text!), expected)
+    }
+
+    func testVariablesAreDefinedBeforeThePathThatUsesThem() throws {
+        try store.paths.zshrc.write("export TOOLS=\"/opt/tools\"\nexport PATH=\"$TOOLS/bin:$PATH\"\n")
+        try store.install(store.scan(), moveSecrets: false)
+        let out = try mZSHCore.run("/bin/zsh", ["-f", "-c", "source '\(store.paths.initFile.path)'; print -r -- $PATH"])
+        XCTAssertTrue(out.hasPrefix("/opt/tools/bin:"), out)
+    }
+
+    func testDeclinedKeyIsNotAnAddedLine() throws {
+        try store.paths.zshrc.write("export DEMO_API_KEY=\"abc\"\nalias a=\"b\"\n")
+        try store.install(store.scan(), moveSecrets: false)
+        XCTAssertTrue(store.added().secrets.isEmpty)
+        let c = try store.adopt(store.load()!)
+        XCTAssertTrue(c.secrets.isEmpty)
+        XCTAssertTrue(store.paths.zshrc.text!.contains("export DEMO_API_KEY=\"abc\""))
+    }
+
+    func testAdoptKeepsCommentsAndOrder() throws {
+        try store.install(store.scan(), moveSecrets: false)
+        let added = "\n# ajouté par un installateur\nalias new=\"x\"\neval \"$(true)\"\nexport PATH=\"/late:$PATH\"\n"
+        try store.paths.zshrc.write(store.paths.zshrc.text! + added)
+        _ = try store.adopt(store.load()!)
+        XCTAssertEqual(store.paths.zshrc.text!, Importer.block + "\n" + added.replacingOccurrences(of: "alias new=\"x\"\n", with: ""))
+    }
+
+    func testResetKeepingSettingsOnlyRemovesTheBlock() throws {
+        try store.paths.zshrc.write("# haut\neval \"$(true)\"\nalias a=\"b\"\nf() {\n  echo\n}\n")
+        try store.install(store.scan(), moveSecrets: false)
+        try store.reset(keepPaths: true, removeOhMyZsh: false)
+        XCTAssertEqual(store.paths.zshrc.text!, "# haut\neval \"$(true)\"\n# Terminal d'origine, remis par mZSH.\nalias a='b'\nf() {\n  echo\n}\n")
     }
 }

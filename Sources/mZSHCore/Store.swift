@@ -70,7 +70,7 @@ public struct Store {
     /// Reprend dans la configuration les alias, chemins et variables écrits dans .zshrc hors du bloc mZSH.
     public func adopt(_ current: Config) throws -> Config {
         _ = try zshrcText()
-        let found = scan()
+        let found = added()
         _ = try backup("apply")
         var c = current
         for a in found.config.aliases { c.aliases.removeAll { $0.name == a.name }; c.aliases.append(a) }
@@ -81,9 +81,12 @@ public struct Store {
             if !c.secrets.contains(name) { c.secrets.append(name) }
         }
         try write(c)
-        try paths.zshrc.write(Importer.zshrc(kept: found.kept))
+        try paths.zshrc.write(Importer.zshrc(found))
         return c
     }
+
+    /// Réglages ajoutés à .zshrc depuis l'installation.
+    public func added() -> ImportResult { Importer.parse(paths.zshrc.text ?? "", leaving: Set(load()?.plainSecrets ?? [])) }
 
     // MARK: Premier passage
 
@@ -93,19 +96,21 @@ public struct Store {
         _ = try zshrcText()
         _ = try backup("origin")
         var c = found.config
-        var kept = found.kept
+        var layout = found
         if moveSecrets {
             for (name, value) in found.secrets { try setSecret(name, value) }
         } else {
-            c.secrets = []
-            kept += found.secrets.map { "export \($0.key)=\(Generator.quote($0.value))" }.sorted()
+            // Les clés restent sur leurs lignes et ne comptent plus comme des lignes ajoutées.
+            c.plainSecrets = found.secrets.keys.sorted()
+            c.secrets.removeAll { found.secrets[$0] != nil }
+            layout = Importer.parse(try zshrcText(), leaving: Set(c.plainSecrets))
         }
         if c.theme.hasSuffix("powerlevel10k") { c.theme = "powerlevel10k" }
         if c.theme.isEmpty { c.theme = "mzsh" }
         try fm.createDirectory(at: paths.dir, withIntermediateDirectories: true)
         try adoptOhMyZsh()
         try write(c)
-        try paths.zshrc.write(Importer.zshrc(kept: kept))
+        try paths.zshrc.write(Importer.zshrc(layout))
         try ITerm.apply(c.look, paths: paths)
     }
 
@@ -206,18 +211,23 @@ public struct Store {
     // MARK: Terminal d'origine
 
     /// Retire tout : bloc mZSH, profil iTerm, dossier mZSH (à la Corbeille), et au choix Oh My Zsh.
+    /// `keepPaths` : seul le bloc est remplacé, par vos chemins, variables et alias ; sinon .zshrc est vidé.
     public func reset(keepPaths: Bool, removeOhMyZsh: Bool) throws {
+        let current = keepPaths ? try zshrcText() : ""
         _ = try backup("reset")
         var lines = ["# Terminal d'origine, remis par mZSH."]
         if keepPaths, let c = load() {
             // Une entrée vide dans le PATH désignerait le dossier courant : elle est écartée.
             let dirs = c.paths.filter { $0.on && !$0.value.isEmpty }.map(\.value)
+            let variables = c.variables.filter { $0.on && Generator.identifier($0.name) }
+            func exports(_ list: [Entry]) -> [String] { list.map { "export \($0.name)=\(Generator.expandable($0.value))" } }
+            lines += exports(variables.filter { !Generator.readsPath($0.value) })
             if !dirs.isEmpty { lines.append("export PATH=\"\(dirs.joined(separator: ":")):$PATH\"") }
-            lines += c.variables.filter { $0.on && Generator.identifier($0.name) }.map { "export \($0.name)=\(Generator.expandable($0.value))" }
+            lines += exports(variables.filter { Generator.readsPath($0.value) })
             lines += c.secrets.filter(Generator.identifier).map { "export \($0)=\"$(/usr/bin/security find-generic-password -s \(Generator.quote(keychain)) -a \($0) -w 2>/dev/null)\"" }
             lines += c.aliases.filter { $0.on && Generator.aliasName($0.name) }.map { "alias \($0.name)=\(Generator.quote($0.value))" }
         }
-        try paths.zshrc.write(lines.joined(separator: "\n") + "\n")
+        try paths.zshrc.write(keepPaths ? Importer.replaceBlock(current, with: lines) : lines.joined(separator: "\n") + "\n")
         try? fm.removeItem(at: paths.iTermProfile)
         try discard(paths.dir)
         if removeOhMyZsh {

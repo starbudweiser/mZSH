@@ -205,7 +205,13 @@ enum L {
         "Votre configuration": ["Your setup", "Su configuración", "La tua configurazione"],
         "Thème et extensions": ["Theme and plugins", "Tema y extensiones", "Tema ed estensioni"],
         "Alias et chemins": ["Aliases and paths", "Alias y rutas", "Alias e percorsi"],
-        "%d alias, %d chemins, %d variables": ["%d aliases, %d paths, %d variables", "%d alias, %d rutas, %d variables", "%d alias, %d percorsi, %d variabili"],
+        "1 alias": ["1 alias", "1 alias", "1 alias"],
+        "%d alias": ["%d aliases", "%d alias", "%d alias"],
+        "1 chemin": ["1 path", "1 ruta", "1 percorso"],
+        "%d chemins": ["%d paths", "%d rutas", "%d percorsi"],
+        "1 variable": ["1 variable", "1 variable", "1 variabile"],
+        "%d variables": ["%d variables", "%d variables", "%d variabili"],
+        "1 ligne gardée telle quelle dans .zshrc": ["1 line kept as it is in .zshrc", "1 línea se queda igual en .zshrc", "1 riga lasciata invariata in .zshrc"],
         "Clés d'API en clair": ["API keys in plain text", "Claves de API en claro", "Chiavi API in chiaro"],
         "Placer dans le Trousseau": ["Move to the Keychain", "Guardar en el Llavero", "Sposta nel Portachiavi"],
         "Autres lignes": ["Other lines", "Otras líneas", "Altre righe"],
@@ -271,6 +277,9 @@ func T(_ fr: String, or other: [String]) -> String {
     guard let i = ["en", "es", "it"].firstIndex(of: L.lang) else { return fr }
     return other[i]
 }
+
+/// Accord en nombre : `one` pour 1, `many` sinon.
+func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? T(one) : String(format: T(many), n) }
 
 func T(_ fr: String) -> String {
     let lang = L.lang

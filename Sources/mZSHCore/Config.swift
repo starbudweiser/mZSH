@@ -55,6 +55,8 @@ public struct Config: Codable, Equatable {
     public var variables: [Entry] = []
     /// Noms des clés ; les valeurs sont dans le Trousseau.
     public var secrets: [String] = []
+    /// Clés que l'utilisateur a choisi de laisser en clair dans .zshrc.
+    public var plainSecrets: [String] = []
     /// Options du shell activées (voir `ShellOption`).
     public var options: [String] = []
     public var histStamps = ""

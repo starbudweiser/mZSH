@@ -322,15 +322,15 @@ struct SheetView: View {
             Muted(T("Voici ce qui a été trouvé sur ce Mac. Rien n'est modifié avant votre accord."), size: 13)
             Card(title: T("Votre configuration")) {
                 Row(label: T("Thème et extensions"), help: "\(model.applied.theme) · \(f.config.plugins.joined(separator: ", "))") { ok }
-                Row(label: T("Alias et chemins"), help: String(format: T("%d alias, %d chemins, %d variables"), f.config.aliases.count, f.config.paths.count, f.config.variables.count)) { ok }
+                Row(label: T("Alias et chemins"), help: [count(f.config.aliases.count, "1 alias", "%d alias"), count(f.config.paths.count, "1 chemin", "%d chemins"), count(f.config.variables.count, "1 variable", "%d variables")].joined(separator: ", ")) { ok }
                 if !f.secrets.isEmpty {
                     Row(label: T("Clés d'API en clair"), help: f.secrets.keys.sorted().joined(separator: ", ")) {
                         Muted(T("Placer dans le Trousseau"))
                         Switch(on: $moveSecrets, label: T("Placer dans le Trousseau"))
                     }
                 }
-                if !f.kept.isEmpty {
-                    Row(label: T("Autres lignes"), help: String(format: T("%d lignes gardées telles quelles dans .zshrc"), f.kept.count)) { ok }
+                if f.otherLines > 0 {
+                    Row(label: T("Autres lignes"), help: count(f.otherLines, "1 ligne gardée telle quelle dans .zshrc", "%d lignes gardées telles quelles dans .zshrc")) { ok }
                 }
             }
             Muted(T("Vos fichiers .zshrc et .p10k.zsh sont copiés dans les sauvegardes. Le dossier Oh My Zsh reste en place. Sans lui, le catalogue est téléchargé depuis GitHub."), size: 13)
